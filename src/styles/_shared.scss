@@ -1,0 +1,15 @@
+// Shared by every style file. It writes no CSS of its own. The colours are in src/app/globals.scss.
+$small: 0.9375rem;
+$round: 99rem;
+$screen: calc(100svh - var(--bar)); // the screen below the menu
+
+@mixin phone {
+  @media (max-width: 48rem) { @content; }
+}
+
+// Large text: light, and a little tighter.
+@mixin large($line-height) {
+  font-weight: 350;
+  line-height: $line-height;
+  letter-spacing: -0.02em;
+}

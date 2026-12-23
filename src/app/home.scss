@@ -1,0 +1,110 @@
+@use "../styles/shared" as *;
+
+// The home page. The names here are shared with src/mug/journey.ts, which finds the parts it scrolls past by them.
+// `still` on the body: animations are off, or there is no script. `no-3d`: the browser cannot draw the mug.
+$band: 38svh; // phones: the height of the mug's band under the menu
+
+.hero {
+  position: relative; z-index: 2; min-height: $screen; display: grid; place-content: center; justify-items: center; text-align: center; padding-block: 3rem;
+  h1 { max-width: 18ch; }
+  p { font-size: 1.25rem; margin-top: 1.5rem; }
+}
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 2rem; }
+
+// The mug has its own layer behind the text, as wide as the screen.
+.home { overflow-x: clip; }
+.journey { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: calc(var(--bar) - 100svh); } // starts under the greeting, so the mug can fall past it
+.stage, .story { grid-area: 1 / 1; }
+.stage {
+  pointer-events: none;
+  canvas { position: sticky; top: var(--bar); display: block; width: 100%; height: $screen; opacity: 0; transition: opacity 0.7s; }
+  &[data-ready] canvas { opacity: 1; }
+}
+// Only a slow connection ever sees this.
+.warming { position: fixed; bottom: 1.25rem; left: 50%; translate: -50% 0; z-index: 2; padding: 0.4rem 1rem; border-radius: $round; background: var(--box); color: var(--soft); font-size: $small; white-space: nowrap; animation: warming 0.4s 1.5s both; }
+@keyframes warming { from { opacity: 0; } }
+
+.story {
+  position: relative;
+  p, h2, h3 { text-shadow: 0 0 0.75rem var(--bg); }
+}
+.left, .right { width: 29.5%; }
+.right { margin-left: auto; }
+.rise { height: calc(142svh - var(--bar)); }
+#about {
+  > * + * { margin-top: 14svh; }
+  p { font-size: 1.5rem; line-height: 1.4; }
+}
+.beat { height: 150svh; margin-bottom: 3rem; }
+:where(#coffee, #experience) .beat { height: 135svh; }
+#about, #projects, #jobs { padding-bottom: 24svh; }
+.beat h2 { position: sticky; top: 38svh; }
+
+#projects > * + * { margin-top: -4svh; }
+.project {
+  position: relative;
+  img { border-radius: var(--panel); margin-bottom: 1.5rem; filter: brightness(0.9); transition: filter 0.3s; }
+  &:hover img { filter: none; }
+  h3 { font-size: 1.75rem; }
+  p { margin-top: 0.5rem; }
+  .note { font-size: $small; }
+  a {
+    display: inline-block; margin-top: 0.75rem; padding-block: 0.25rem;
+    &::after { content: ""; position: absolute; inset: 0; } // the whole card opens the story
+  }
+  &.small {
+    img { margin-bottom: 1rem; }
+    h3 { font-size: 1.25rem; }
+  }
+}
+#jobs > * + * { margin-top: 4svh; }
+.job p { margin-top: 0.5rem; }
+#skills { height: 180svh; }
+.around {
+  position: sticky; top: var(--bar); height: $screen; display: grid; grid-template: auto 1fr 1fr / 1fr 1fr; column-gap: 46%; padding-block: 1.5rem 3rem;
+  h2 { grid-column: 1 / -1; text-align: center; margin-inline: auto; max-width: 24ch; }
+}
+.skill {
+  align-self: center;
+  h3 { font-size: 1.75rem; margin-bottom: 0.5rem; }
+}
+#contact { min-height: $screen; display: grid; align-content: center; justify-items: start; width: 44%; }
+.mail { font-size: clamp(1.25rem, 2.4vw, 2rem); margin-block: 2rem 1.25rem; overflow-wrap: anywhere; }
+#contact .links { margin-top: 1.5rem; }
+
+// No motion: the finished mug simply sits beside the contact details.
+.still {
+  .journey { margin-top: 0; }
+  .stage { align-self: end; }
+  .stage canvas, .beat h2, .around { position: static; }
+  .rise { display: none; }
+  .beat, #skills, .around { height: auto; }
+  .beat { padding-block: 5rem; }
+  .around { grid-template: auto / 1fr 1fr; gap: 3rem; }
+}
+.no-3d .stage, .still .warming { display: none; }
+
+@include phone {
+  html:has(.journey) { scroll-padding-top: calc(var(--bar) + $band); }
+  .story section { padding-block: 3rem; }
+  .journey { display: block; }
+  .stage {
+    position: sticky; top: var(--bar); z-index: 1; height: $band; background: var(--bg); border-bottom: 1px solid transparent;
+    canvas { position: static; } // taller than its band, so the beans can fall down the whole screen
+  }
+  .still .stage canvas { height: 100%; }
+  .hero h1 { font-size: clamp(1.75rem, 9.2vw, 2.75rem); }
+  .left, .right, #contact { width: auto; }
+  .rise { height: 114svh; }
+  #about, #projects, #jobs { padding-bottom: 3rem; }
+  .beat {
+    height: 70svh;
+    h2 { top: calc(6rem + $band); }
+  }
+  #projects > * + *, #jobs > * + * { margin-top: 3.5rem; }
+  #skills { height: auto; }
+  .around, .still .around { position: static; height: auto; display: block; padding-block: 0; }
+  .around h2 { text-align: left; }
+  .skill { padding-top: 3.5rem; }
+  #contact { min-height: calc(62svh - var(--bar)); }
+}

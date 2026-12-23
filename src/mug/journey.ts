@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { watchPace } from "./pace.ts";
 import { createScene } from "./scene.ts";
 import { COFFEE, END, FULL } from "./shape.ts";
 import { startState } from "./state.ts";
@@ -12,29 +13,41 @@ type Trigger = ScrollTrigger.Vars;
 /**
  * The scroll journey. It expects the page sections it moves past (#coffee, #work, #experience, #skills, #contact),
  * and a `data-mug` on each part that says where the mug should stand.
- * Returns a function that stops everything.
+ * Calls `onReady` when the mug can be seen. Returns a function that stops everything.
  */
-export function startJourney(canvas: HTMLCanvasElement) {
+export function startJourney(canvas: HTMLCanvasElement, onReady?: () => void) {
   const stage = canvas.parentElement!;
   const mug = startState();
   let changed = true, phone = false;
   const redraw = () => { changed = true; };
 
-  const scene = createScene(canvas, redraw);
+  const scene = createScene(canvas, () => {
+    redraw();
+    onReady?.();
+  });
   // One picture at most per screen refresh, and only when something moved. GSAP stops this in hidden tabs.
+  const pace = watchPace();
+  let last = 0;
   const paint = () => {
-    if (!changed) return;
+    if (!changed) {
+      last = 0;
+      return;
+    }
     changed = false;
+    const now = performance.now();
+    if (last) scene.sharpen(pace(now - last));
+    last = now;
     scene.draw(mug, phone ? stage.clientHeight : undefined);
   };
   gsap.ticker.add(paint);
   const size = new ResizeObserver(redraw);
   size.observe(canvas);
+  document.fonts.ready.then(() => ScrollTrigger.refresh()); // the text may take more or less room in its own font
 
   // Built again whenever the layout changes, for example when a phone is turned or a window is widened.
-const media = gsap.matchMedia();
-    media.add({ narrow: "(max-width: 48rem)", wide: "(min-width: 48.01rem)", still: "(prefers-reduced-motion: reduce)" }, (context) => {
-      const { narrow, still } = context.conditions as { narrow: boolean; still: boolean };
+  const media = gsap.matchMedia();
+  media.add({ narrow: "(max-width: 48rem)", wide: "(min-width: 48.01rem)", still: "(prefers-reduced-motion: reduce)" }, (context) => {
+    const { narrow, still } = context.conditions as { narrow: boolean; still: boolean };
     phone = narrow;
     Object.assign(mug, startState());
     document.body.classList.add("still");
@@ -81,7 +94,7 @@ const media = gsap.matchMedia();
     // For each pour it moves well to the side the drink comes from, so the drink falls in from that corner.
     const spots: Record<string, [number, number]> = phone
       ? { left: [-0.1, -3], centre: [0, 0], right: [0.1, 3], finish: [0.12, 0], coffee: [0.16, 0], milk: [-0.16, 0] }
-      : { left: [-0.055, -4], centre: [0, 0], right: [0.055, 4], finish: [0.2, 0], coffee: [0.2, 0], milk: [-0.18, 0] };
+      : { left: [-0.038, -4], centre: [0, 0], right: [0.038, 4], finish: [0.2, 0], coffee: [0.2, 0], milk: [-0.18, 0] };
     const stops = gsap.utils.toArray<HTMLElement>("[data-mug]");
     const walk = gsap.timeline({ paused: true, defaults: { ease: "sine.inOut", duration: 1 }, onUpdate: redraw });
     stops.forEach((stop, i) => {

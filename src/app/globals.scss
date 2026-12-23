@@ -1,0 +1,94 @@
+@use "../styles/shared" as *;
+
+// Dark only. The colours come from the 3D scene: a near-black room, foam white text, and one accent, the warm light on the mug.
+// Shapes: panels 1rem, controls inside panels 0.625rem, buttons fully round.
+// Layers: mug 1 (phones), greeting 2, header 3, skip link 4.
+:root {
+  color-scheme: dark;
+  --bg: #141312;
+  --box: #211f1d;
+  --raised: #302c29;
+  --line: #57524d;
+  --text: #efebe6;
+  --soft: #b5aea6;
+  --accent: #e8a870;
+  --error: #ff9d92;
+  --panel: 1rem;
+  --control: 0.625rem;
+  --bar: 4rem; // height of the menu
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { background: var(--bg); scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--text); font: 400 1.0625rem/1.6 var(--font), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { @include large(1.1); text-wrap: balance; }
+h1 { font-size: clamp(2.5rem, 6vw, 5rem); }
+h2 { font-size: clamp(2rem, 3.6vw, 3.25rem); }
+h3 { font-size: 1.5rem; line-height: 1.25; }
+p { max-width: 36rem; text-wrap: pretty; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; padding: 0; background: none; cursor: pointer; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+a {
+  color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.25em;
+  &:not(.button):hover { text-decoration-thickness: 2px; }
+}
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+::selection { background: var(--accent); color: var(--bg); }
+
+.soft { color: var(--soft); }
+.wrap { width: min(100% - 2.5rem, 80rem); margin-inline: auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip {
+  position: absolute; left: -99rem;
+  &:focus { left: 1rem; top: 1rem; z-index: 4; border-radius: $round; background: var(--text); color: var(--bg); padding: 0.75rem 1.25rem; }
+}
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0.5rem 1.4rem;
+  border: 1px solid var(--text); border-radius: $round; text-decoration: none; white-space: nowrap;
+  transition: background-color 0.2s, color 0.2s, transform 0.2s;
+
+  &:hover { background: var(--raised); }
+  &.main {
+    background: var(--text); color: var(--bg);
+    &:hover { background: #fff; }
+  }
+  &:active { transform: scale(0.97); }
+  &:focus-visible { border-radius: $round; }
+}
+
+.header {
+  position: sticky; top: 0; z-index: 3; background: var(--bg); border-bottom: 1px solid var(--line);
+
+  .wrap { display: flex; justify-content: space-between; align-items: center; min-height: var(--bar); gap: 1rem; }
+  .name { font-weight: 600; text-decoration: none; white-space: nowrap; padding-block: 0.5rem; }
+  nav {
+    display: flex; gap: 1.5rem;
+    a {
+      text-decoration: none; color: var(--soft); padding-block: 0.5rem; border-bottom: 2px solid transparent; transition: color 0.2s;
+      &:hover { color: var(--text); }
+      &[aria-current="true"] { color: var(--text); border-color: var(--text); }
+    }
+  }
+}
+
+.links {
+  display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem;
+  a { padding-block: 0.4rem; }
+}
+
+.missing { min-height: $screen; display: grid; align-content: center; justify-items: start; gap: 1.5rem; padding-block: 4rem; }
+
+@include phone {
+  .full { display: none; }
+  .header nav { gap: 0.875rem; font-size: $small; }
+}
+
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+}

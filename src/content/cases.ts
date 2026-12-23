@@ -20,11 +20,10 @@ export type CaseStudy = {
   client: string;
   title: string;
   summary: string;
-  tone: "cobalt" | "marigold" | "mint";
   facts: { label: string; value: string }[];
   hero?: Figure;
-  demo?: "pos" | "nidle";
-  demoNote?: string;
+  /** The page has a working demo, introduced by this line. */
+  demo?: string;
   sections: Section[];
   results: { value: string; label: string }[];
   link?: { label: string; href: string };
@@ -41,10 +40,15 @@ export const figures = {
     alt: "The XatBot product page, with a headline on the left and a preview of the assistant on the right.",
     caption: "The XatBot product page, which I designed and built.",
   },
+  posCheckout: {
+    src: "pos-checkout", widths: [800, 1600], width: 1600, height: 642,
+    alt: "A checkout screen: a cart with quantity and discount in each row, and a choice of salesperson beside the total.",
+    caption: "2026 redesign concept: the checkout, with sample data.",
+  },
   swisscontact: {
     src: "swisscontact-cover", widths: [760, 1520], width: 1520, height: 835,
     alt: "Cover screen of the South Asia Report 2021 website, with a regional map and five navigation buttons.",
-    caption: "The report's opening screen.",
+    caption: "The report’s opening screen.",
   },
   payra: {
     src: "payra-dashboard", widths: [760, 1520], width: 1520, height: 720,
@@ -78,10 +82,9 @@ export const cases: CaseStudy[] = [
   {
     slug: "orbitax",
     client: "Orbitax",
-    title: "Rebuilding a tax company's website, then making it fast",
+    title: "Rebuilding a tax company’s website, then making it fast",
     summary:
       "I redesigned orbitax.com and moved it from Angular Universal to WordPress in about 20 working days. Later I helped take it to Next.js.",
-    tone: "cobalt",
     facts: [
       { label: "Role", value: "Design and front end" },
       { label: "When", value: "Feb 2023 - present" },
@@ -128,15 +131,13 @@ export const cases: CaseStudy[] = [
     title: "A checkout redesigned from the shop floor",
     summary:
       "I designed the point-of-sale interface for a Bangladeshi fashion retailer. After rollout I visited outlets, listened to staff and changed the checkout.",
-    tone: "marigold",
     facts: [
       { label: "Role", value: "UI/UX design" },
       { label: "Company", value: "Intellier Limited" },
       { label: "Client", value: "Twelve Clothing" },
       { label: "Used in", value: "39 outlets across 8 divisions of Bangladesh" },
     ],
-    demo: "pos",
-    demoNote:
+    demo:
       "This is a 2026 redesign concept that I built for this site, with sample data. It shows the two changes that came from the store visits.",
     sections: [
       {
@@ -168,7 +169,6 @@ export const cases: CaseStudy[] = [
     title: "A mobile app for a smart garment factory",
     summary:
       "I designed the complete mobile app for Nidle, an IoT-based system for running garment factories. In 2026 I returned to one part of it and redesigned it.",
-    tone: "mint",
     facts: [
       { label: "Role", value: "UI/UX design, wireframes to final mockups" },
       { label: "Company", value: "Intellier Limited" },
@@ -207,8 +207,6 @@ export const cases: CaseStudy[] = [
         figures: [figures.nidleTiming],
       },
     ],
-    demo: "nidle",
-    demoNote: "Built for this site from my 2026 redesign concept, with sample data. It runs ten times faster than a real line.",
     results: [],
   },
 ];

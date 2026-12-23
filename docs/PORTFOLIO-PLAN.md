@@ -10,7 +10,7 @@ The full list of work for mahidehassan.github.io. Each task is small and has its
 ## Progress
 
 <!-- progress:start -->
-**46 of 95 tasks done.**
+**88 of 96 tasks done.**
 
 | Stage | Tasks | Status |
 |---|---|---|
@@ -20,12 +20,12 @@ The full list of work for mahidehassan.github.io. Each task is small and has its
 | 4. The cappuccino | 10 of 10 | Done |
 | 5. The fall | 4 of 4 | Done |
 | 6. Connect the scroll | 9 of 9 | Done |
-| 7. Check the 3D | 5 of 6 | In progress |
-| 8. The real site: base | 0 of 6 | Not started |
-| 9. The real site: home page | 0 of 14 | Not started |
-| 10. The real site: project stories | 0 of 8 | Not started |
-| 11. Sharing and search | 0 of 6 | Not started |
-| 12. Final checks | 0 of 9 | Not started |
+| 7. Check the 3D | 6 of 6 | Done |
+| 8. The real site: base | 7 of 7 | Done |
+| 9. The real site: home page | 13 of 14 | In progress |
+| 10. The real site: project stories | 7 of 8 | In progress |
+| 11. Sharing and search | 6 of 6 | Done |
+| 12. Final checks | 8 of 9 | In progress |
 | 13. Publish | 0 of 5 | Not started |
 <!-- progress:end -->
 
@@ -65,8 +65,11 @@ A dark, scroll-driven portfolio. A mug falls from the sky and becomes a cappucci
 | `src/mug/surface.ts` | How the drink looks: coffee, milk, foam and cocoa |
 | `src/mug/scene.ts` | Lights, camera, shadow, steam, and drawing one picture from the state |
 | `src/mug/journey.ts` | The approved scroll journey, connected to the scene |
+| `src/mug/pace.ts` | Lowers the sharpness of the 3D on slow computers |
 | `src/content/` | All text and project facts |
-| `src/components/` | Page sections |
+| `src/app/` | The home page, the project stories, and their styles |
+| `src/styles/` | What every style file shares |
+| `src/components/` | Menu, pictures, the mug on the page, the copy button and the checkout demo |
 
 The first check of the 3D happens in the wireframe page (`C:\HDD\CatVarse\wireframe-coffee`), because its scroll is already approved. The same files in `src/mug/` then move into the real site.
 
@@ -185,65 +188,108 @@ The first check of the 3D happens in the wireframe page (`C:\HDD\CatVarse\wirefr
   - Done 23 Dec 2026: 194 KB compressed, including Three.js and GSAP
 - [x] **7.5 Run the accessibility scan again.** Check: no problems on laptop and phone.
   - Done 23 Dec 2026: no problems on the home page (laptop and phone) and the three story pages (laptop)
-- [ ] **7.6 Needs Mahide: approve the look of the mug.** Colour, light, spin speed and pours. Nothing in stage 8 starts before this.
+- [x] **7.6 Needs Mahide: approve the look of the mug.** Colour, light, spin speed and pours. Nothing in stage 8 starts before this.
+  - Done 23 Dec 2026: approved by Mahide after picking foam option C: "Yes, build the site"
 
 ## 8. The real site: base
 
-- [ ] **8.1 Set the colours.** Near-black page, off-white text, one accent. Check: all text passes AA contrast.
-- [ ] **8.2 Set the font.** One sans font, stored in the site. Check: no request to an outside font service.
-- [ ] **8.3 Set the sizes.** Headings, text and spacing for phone, tablet and laptop. Check: 390, 768, 1024 and 1440 wide.
-- [ ] **8.4 Build the page frame.** Language, title, description and a skip link. Check: the skip link works by keyboard.
-- [ ] **8.5 Build the menu.** One line, and it marks the current section. Check: laptop and phone.
-- [ ] **8.6 Build the buttons and links.** With hover, press and focus states. Check: by mouse and keyboard.
+- [x] **8.1 Set the colours.** Near-black page, off-white text, one accent. Check: all text passes AA contrast.
+  - Done 23 Dec 2026: near-black page, foam white text, one warm accent. The contrast scan finds no problems on any page
+- [x] **8.2 Set the font.** One sans font, stored in the site. Check: no request to an outside font service.
+  - Done 23 Dec 2026: Figtree, stored in the site. No page asks any other server for anything
+- [x] **8.3 Set the sizes.** Headings, text and spacing for phone, tablet and laptop. Check: 390, 768, 1024 and 1440 wide.
+  - Done 23 Dec 2026: no page runs off the side at 320, 360, 390, 768, 1024, 1440 and 1920 wide
+- [x] **8.4 Build the page frame.** Language, title, description and a skip link. Check: the skip link works by keyboard.
+  - Done 23 Dec 2026: the first Tab shows the skip link, and it is visible
+- [x] **8.5 Build the menu.** One line, and it marks the current section. Check: laptop and phone.
+  - Done 23 Dec 2026: one line on laptop and phone. It marks the section being read
+- [x] **8.6 Build the buttons and links.** With hover, press and focus states. Check: by mouse and keyboard.
+  - Done 23 Dec 2026: all can be reached and used by mouse, touch and keyboard, with a visible focus ring
+- [x] **8.7 Write the styles in SCSS.** The four style files, with shared sizes and mixins in `src/styles/_shared.scss`. Check: every page looks exactly as before.
+  - Done 23 Dec 2026: Sass 1.109. The old and new builds were compared in Chrome at up to 4 sizes: 2,808 elements, none different
 
 ## 9. The real site: home page
 
-- [ ] **9.1 Hello.** Check: heading, role and both buttons show without scrolling.
-- [ ] **9.2 Load the mug after the text.** Check: the text can be read before the 3D arrives.
-- [ ] **9.3 Show a quiet loading state.** Check: on a slow connection.
-- [ ] **9.4 About.** Three short lines. Check: readable while the mug moves.
+- [x] **9.1 Hello.** Check: heading, role and both buttons show without scrolling.
+  - Done 23 Dec 2026: heading on two lines and both buttons visible at 7 sizes, from 1440 by 900 to 320 by 568
+- [x] **9.2 Load the mug after the text.** Check: the text can be read before the 3D arrives.
+  - Done 23 Dec 2026: on a slow phone setting the text shows after 1.2 seconds and the mug after 9.7
+- [x] **9.3 Show a quiet loading state.** Check: on a slow connection.
+  - Done 23 Dec 2026: a small label, "Warming up the mug", shows after about 2 seconds of waiting and leaves when the mug is ready
+- [x] **9.4 About.** Three short lines. Check: readable while the mug moves.
+  - Done 23 Dec 2026: three short lines. The mug's swing to each side was made a little smaller, so it no longer touches text at 1440 wide
 - [ ] **9.5 Needs Mahide: a clear photo.** Plain background. The section works without it until then.
-- [ ] **9.6 Orbitax project.** Real picture, one sentence, link. Check: link opens its story.
-- [ ] **9.7 Twelve Clothing project.** Same check.
-- [ ] **9.8 Nidle project.** Same check.
-- [ ] **9.9 Swisscontact and Payra Port.** Smaller. Check: no claim that is not confirmed.
-- [ ] **9.10 Experience and degree.** Check: titles and dates match the CV.
-- [ ] **9.11 Skills.** Four skills around the mug, one for each shake. Check: laptop and phone.
-- [ ] **9.12 Contact.** Email, copy button and links. Check: every link opens the right place.
-- [ ] **9.13 Phone layout of the whole page.** Check: nothing runs off the side at 360 and 390 wide.
-- [ ] **9.14 Lower the 3D sharpness on slow computers.** Added after 7.3: basic laptop graphics are close to their limit. Check: it drops by itself when pictures take too long, and the text stays sharp.
+- [x] **9.6 Orbitax project.** Real picture, one sentence, link. Check: link opens its story.
+  - Done 23 Dec 2026: real picture of orbitax.com. The card opens its story, and Back returns to the same place
+- [x] **9.7 Twelve Clothing project.** Same check.
+  - Done 23 Dec 2026: the picture is my 2026 redesign concept and says so. The link works
+- [x] **9.8 Nidle project.** Same check.
+  - Done 23 Dec 2026: the picture is the 2026 redesign concept and says so. The link works
+- [x] **9.9 Swisscontact and Payra Port.** Smaller. Check: no claim that is not confirmed.
+  - Done 23 Dec 2026: only the name and the kind of design work are stated
+- [x] **9.10 Experience and degree.** Check: titles and dates match the CV.
+  - Done 23 Dec 2026: titles and dates compared with the CV text
+- [x] **9.11 Skills.** Four skills around the mug, one for each shake. Check: laptop and phone.
+  - Done 23 Dec 2026: four skills, one for each shake, on laptop and phone
+- [x] **9.12 Contact.** Email, copy button and links. Check: every link opens the right place.
+  - Done 23 Dec 2026: the copy button copies the address and says so. The email and profile addresses are right
+- [x] **9.13 Phone layout of the whole page.** Check: nothing runs off the side at 360 and 390 wide.
+  - Done 23 Dec 2026: nothing runs off the side at 360 and 390 wide
+- [x] **9.14 Lower the 3D sharpness on slow computers.** Added after 7.3: basic laptop graphics are close to their limit. Check: it drops by itself when pictures take too long, and the text stays sharp.
+  - Done 23 Dec 2026: src/mug/pace.ts, with 4 tests. On a computer made slow on purpose it went from full to 75% and then 55%. It goes back to full when less does not help
 
 ## 10. The real site: project stories
 
-- [ ] **10.1 Build one story layout.** The problem, what I did, what changed. Check: works for all three.
-- [ ] **10.2 Orbitax story.** Check: only confirmed results.
-- [ ] **10.3 Twelve Clothing story.** Check: redesigned screens are labelled as a 2026 concept.
-- [ ] **10.4 Bring back the checkout demo.** Inside this story only, marked "Try it". Check: mouse, touch and keyboard.
-- [ ] **10.5 Bring back the cart tests.** Check: `npm test` passes.
-- [ ] **10.6 Nidle story.** Check: no results are claimed.
-- [ ] **10.7 Link each story to the next one.** Check: every link, forwards and home.
+- [x] **10.1 Build one story layout.** The problem, what I did, what changed. Check: works for all three.
+  - Done 23 Dec 2026: one layout for all three stories
+- [x] **10.2 Orbitax story.** Check: only confirmed results.
+  - Done 23 Dec 2026: every number is also in the CV
+- [x] **10.3 Twelve Clothing story.** Check: redesigned screens are labelled as a 2026 concept.
+  - Done 23 Dec 2026: the checkout is introduced as a 2026 redesign concept with sample data
+- [x] **10.4 Bring back the checkout demo.** Inside this story only, marked "Try it". Check: mouse, touch and keyboard.
+  - Done 23 Dec 2026: used by touch and keyboard at phone size, mouse at laptop size: quantity, discount, missing salesperson, sale, new sale
+- [x] **10.5 Bring back the cart tests.** Check: `npm test` passes.
+  - Done 23 Dec 2026: 3 cart tests pass
+- [x] **10.6 Nidle story.** Check: no results are claimed.
+  - Done 23 Dec 2026: no results section on this story
+- [x] **10.7 Link each story to the next one.** Check: every link, forwards and home.
+  - Done 23 Dec 2026: each story links to the next one, and the menu and name lead home
 - [ ] **10.8 Needs Mahide: your own words.** One rough paragraph for each project, then I tidy it.
 
 ## 11. Sharing and search
 
-- [ ] **11.1 Page titles and descriptions.** Check: each page has its own.
-- [ ] **11.2 Link preview picture.** The finished cappuccino with your name. Check: 1200 by 630.
-- [ ] **11.3 Browser tab icon.** Check: readable at 16 pixels.
-- [ ] **11.4 Site map and "page not found" page.** Check: a wrong address shows a way home.
-- [ ] **11.5 Rewrite the README.** Check: its commands work.
-- [ ] **11.6 Check the CV file.** Check: no phone number in it.
+- [x] **11.1 Page titles and descriptions.** Check: each page has its own.
+  - Done 23 Dec 2026: each page has its own title and description
+- [x] **11.2 Link preview picture.** The finished cappuccino with your name. Check: 1200 by 630.
+  - Done 23 Dec 2026: 1200 by 630, the finished cappuccino beside the name
+- [x] **11.3 Browser tab icon.** Check: readable at 16 pixels.
+  - Done 23 Dec 2026: the mug from above with the M, looked at at 16 pixels
+- [x] **11.4 Site map and "page not found" page.** Check: a wrong address shows a way home.
+  - Done 23 Dec 2026: a wrong address gives a 404 page with a way home. Every address in the site map opens
+- [x] **11.5 Rewrite the README.** Check: its commands work.
+  - Done 23 Dec 2026: rewritten for this version. test, typecheck and build all run
+- [x] **11.6 Check the CV file.** Check: no phone number in it.
+  - Done 23 Dec 2026: read the text inside the PDF: no phone number
 
 ## 12. Final checks
 
-- [ ] **12.1 All automatic tests, types and build.** Check: all pass.
-- [ ] **12.2 Every link and button.** Check: none broken.
-- [ ] **12.3 Keyboard only.** Check: everything can be reached, and the focus is always visible.
-- [ ] **12.4 Accessibility scan on every page.** Check: no problems.
-- [ ] **12.5 Lighthouse on a phone setting.** Check: accessibility 100, speed score written down.
-- [ ] **12.6 Animations off.** Check: every page.
-- [ ] **12.7 Firefox.** Check: the whole home page.
+- [x] **12.1 All automatic tests, types and build.** Check: all pass.
+  - Done 23 Dec 2026: 19 tests, the type check and the build pass
+- [x] **12.2 Every link and button.** Check: none broken.
+  - Done 23 Dec 2026: 20 links checked, none broken inside the site. orbitax.com, GitHub and Dribbble open. LinkedIn refuses automatic checks, so click that one yourself
+- [x] **12.3 Keyboard only.** Check: everything can be reached, and the focus is always visible.
+  - Done 23 Dec 2026: 16 stops on the home page and 20 on the checkout story, focus always visible
+- [x] **12.4 Accessibility scan on every page.** Check: no problems.
+  - Done 23 Dec 2026: no problems on 5 pages, laptop and phone. The home page was scanned at 13 scroll stops
+- [x] **12.5 Lighthouse on a phone setting.** Check: accessibility 100, speed score written down.
+  - Done 23 Dec 2026: phone setting: accessibility 100, best practices 100, SEO 100, performance 82 on the home page and 100 on the checkout story. Laptop setting: performance 99
+- [x] **12.6 Animations off.** Check: every page.
+  - Done 23 Dec 2026: home, three stories and the 404 page. The finished mug sits still
+- [x] **12.7 Firefox.** Check: the whole home page.
+  - Done 23 Dec 2026: Firefox 162: whole home page at laptop and phone size, and two stories. No errors
 - [ ] **12.8 Needs Mahide: a real phone.** An iPhone if possible, because Safari cannot be tested on this computer.
-- [ ] **12.9 Read every word once more.** Check: facts against the CV, no long dashes.
+- [x] **12.9 Read every word once more.** Check: facts against the CV, no long dashes.
+  - Done 23 Dec 2026: read against the CV. No long dashes
 
 ## 13. Publish
 

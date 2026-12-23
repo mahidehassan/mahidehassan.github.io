@@ -1,14 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Figtree } from "next/font/google";
 import { site } from "@/content/site";
-import "./globals.css";
+import "./globals.scss";
 
-const archivo = Archivo({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  display: "swap",
-  variable: "--font-archivo",
-});
+const font = Figtree({ subsets: ["latin"], display: "swap", variable: "--font" }); // downloaded at build time and served from this site
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -21,12 +16,12 @@ export const metadata: Metadata = {
     siteName: site.name,
     title: site.title,
     description: site.description,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "I design it. I build it. Mahide Hassan, UI/UX engineer." }],
+    images: [site.preview],
   },
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#0f100e" };
+export const viewport: Viewport = { themeColor: "#141312" };
 
 const person = {
   "@context": "https://schema.org",
@@ -39,10 +34,14 @@ const person = {
   sameAs: site.links.map((link) => link.href),
 };
 
+// The page starts still, so it also reads well without scripts. This runs before the first picture, so nothing jumps.
+const allowMotion = `matchMedia("(prefers-reduced-motion: reduce)").matches||document.body.classList.remove("still")`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable} data-scroll-behavior="smooth">
-      <body>
+    <html lang="en" className={font.variable} data-scroll-behavior="smooth">
+      <body className="still" suppressHydrationWarning>
+        <script dangerouslySetInnerHTML={{ __html: allowMotion }} />
         <a className="skip" href="#main">Skip to content</a>
         {children}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />

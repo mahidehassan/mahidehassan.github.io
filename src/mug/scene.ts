@@ -146,14 +146,14 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
 
   const place = new Matrix4(), spot = new Vector3(), turn = new Quaternion(), size = new Vector3(), across = new Vector3(), upward = new Vector3();
   const radians = MathUtils.DEG2RAD;
-  let width = 0, height = 0, ready = false;
+  let width = 0, height = 0, ready = false, sharpness = 1;
 
   /** `band` is the height the mug lives in, when that is less than the whole canvas (phones). */
   function draw(s: MugState, band?: number) {
     const W = canvas.clientWidth, deep = canvas.clientHeight, H = band ?? deep;
     if (!ready || !W || !deep) return;
     if (W !== width || deep !== height) {
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75) * sharpness);
       renderer.setSize(W, deep, false);
       width = W;
       height = deep;
@@ -257,6 +257,13 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
     renderer.render(scene, camera);
   }
 
+  /** 1 is full sharpness. Less is quicker to draw. */
+  function sharpen(share: number) {
+    if (share === sharpness) return;
+    sharpness = share;
+    width = 0; // the next picture sets the new size
+  }
+
   // Browsers can drop the graphics memory. Three.js reloads everything except the reflections, so those are made again.
   const restore = () => {
     scene.environment = roomLight(renderer);
@@ -285,5 +292,5 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
     renderer.dispose();
   }
 
-  return { draw, dispose, renderer };
+  return { draw, sharpen, dispose, renderer };
 }
