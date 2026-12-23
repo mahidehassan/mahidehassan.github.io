@@ -171,6 +171,7 @@ The first check of the 3D happens in the wireframe page (`C:\HDD\CatVarse\wirefr
   - Done 23 Dec 2026: narrow to wide is pixel for pixel the same as a fresh load
 - [x] **6.7 Handle animations turned off.** The finished mug sits beside the email. Check: with reduced motion on.
   - Done 23 Dec 2026: the finished mug sits beside the email
+  - Changed 24 Dec 2026: Mahide chose to show motion to everyone, so the reduced motion setting on a device is no longer followed. The still page is now only for browsers without scripts or 3D.
 - [x] **6.8 Handle a browser without 3D.** The page keeps all its text and links. Check: with WebGL blocked.
   - Done 23 Dec 2026: with 3D blocked, all text and links stay and there are no page errors
 - [x] **6.9 Handle a lost 3D picture.** Browsers sometimes drop the graphics memory. Check: force it, then see the mug come back.
@@ -196,7 +197,7 @@ The first check of the 3D happens in the wireframe page (`C:\HDD\CatVarse\wirefr
 - [x] **8.1 Set the colours.** Near-black page, off-white text, one accent. Check: all text passes AA contrast.
   - Done 23 Dec 2026: near-black page, foam white text, one warm accent. The contrast scan finds no problems on any page
 - [x] **8.2 Set the font.** One sans font, stored in the site. Check: no request to an outside font service.
-  - Done 23 Dec 2026: Figtree, stored in the site. No page asks any other server for anything
+  - Done 24 Dec 2026: Marcellus for the headings and Figtree for the text, picked by Mahide from pictures of the real page. Both are stored in the site, 34 KB together. No page asks any other server for anything
 - [x] **8.3 Set the sizes.** Headings, text and spacing for phone, tablet and laptop. Check: 390, 768, 1024 and 1440 wide.
   - Done 23 Dec 2026: no page runs off the side at 320, 360, 390, 768, 1024, 1440 and 1920 wide
 - [x] **8.4 Build the page frame.** Language, title, description and a skip link. Check: the skip link works by keyboard.
@@ -213,7 +214,7 @@ The first check of the 3D happens in the wireframe page (`C:\HDD\CatVarse\wirefr
 - [x] **9.1 Hello.** Check: heading, role and both buttons show without scrolling.
   - Done 23 Dec 2026: heading on two lines and both buttons visible at 7 sizes, from 1440 by 900 to 320 by 568
 - [x] **9.2 Load the mug after the text.** Check: the text can be read before the 3D arrives.
-  - Done 23 Dec 2026: on a slow phone setting the text shows after 1.2 seconds and the mug after 9.7
+  - Done 23 Dec 2026: on a slow phone setting the text shows after 1.3 seconds and the mug after 10.2
 - [x] **9.3 Show a quiet loading state.** Check: on a slow connection.
   - Done 23 Dec 2026: a small label, "Warming up the mug", shows after about 2 seconds of waiting and leaves when the mug is ready
 - [x] **9.4 About.** Three short lines. Check: readable while the mug moves.
@@ -282,9 +283,10 @@ The first check of the 3D happens in the wireframe page (`C:\HDD\CatVarse\wirefr
 - [x] **12.4 Accessibility scan on every page.** Check: no problems.
   - Done 23 Dec 2026: no problems on 5 pages, laptop and phone. The home page was scanned at 13 scroll stops
 - [x] **12.5 Lighthouse on a phone setting.** Check: accessibility 100, speed score written down.
-  - Done 23 Dec 2026: phone setting: accessibility 100, best practices 100, SEO 100, performance 82 on the home page and 100 on the checkout story. Laptop setting: performance 99
+  - Done 23 Dec 2026: phone setting: accessibility 100, best practices 100, SEO 100, performance 79 on the home page and 100 on the checkout story. Laptop setting: performance 95
 - [x] **12.6 Animations off.** Check: every page.
   - Done 23 Dec 2026: home, three stories and the 404 page. The finished mug sits still
+  - Changed 24 Dec 2026: with reduced motion on, the home page now looks the same as with it off (9 stops at 1440 and 390 wide, no difference).
 - [x] **12.7 Firefox.** Check: the whole home page.
   - Done 23 Dec 2026: Firefox 162: whole home page at laptop and phone size, and two stories. No errors
 - [ ] **12.8 Needs Mahide: a real phone.** An iPhone if possible, because Safari cannot be tested on this computer.

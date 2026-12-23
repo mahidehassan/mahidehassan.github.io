@@ -1,7 +1,7 @@
 @use "../styles/shared" as *;
 
 // The home page. The names here are shared with src/mug/journey.ts, which finds the parts it scrolls past by them.
-// `still` on the body: animations are off, or there is no script. `no-3d`: the browser cannot draw the mug.
+// `still` on the body: there is no script, or the mug cannot be drawn. `no-3d`: only the second one.
 $band: 38svh; // phones: the height of the mug's band under the menu
 
 .hero {
@@ -72,7 +72,7 @@ $band: 38svh; // phones: the height of the mug's band under the menu
 .mail { font-size: clamp(1.25rem, 2.4vw, 2rem); margin-block: 2rem 1.25rem; overflow-wrap: anywhere; }
 #contact .links { margin-top: 1.5rem; }
 
-// No motion: the finished mug simply sits beside the contact details.
+// No motion: the text is laid out without the room the moving mug needs.
 .still {
   .journey { margin-top: 0; }
   .stage { align-self: end; }

@@ -88,7 +88,4 @@ a {
   .header nav { gap: 0.875rem; font-size: $small; }
 }
 
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
-}
+html { scroll-behavior: smooth; }

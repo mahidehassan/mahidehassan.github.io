@@ -7,9 +7,10 @@ $screen: calc(100svh - var(--bar)); // the screen below the menu
   @media (max-width: 48rem) { @content; }
 }
 
-// Large text: light, and a little tighter.
+// Large text: in the heading font, and a little tighter. The font has one weight, so nothing here may be bold.
 @mixin large($line-height) {
-  font-weight: 350;
+  font-family: var(--heading), Georgia, serif;
+  font-weight: 400;
   line-height: $line-height;
   letter-spacing: -0.02em;
 }

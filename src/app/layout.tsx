@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
+import { Figtree, Marcellus } from "next/font/google";
 import { site } from "@/content/site";
 import "./globals.scss";
 
-const font = Figtree({ subsets: ["latin"], display: "swap", variable: "--font" }); // downloaded at build time and served from this site
+// Both fonts are downloaded at build time and served from this site.
+const text = Figtree({ subsets: ["latin"], display: "swap", variable: "--font" });
+const headings = Marcellus({ subsets: ["latin"], weight: "400", display: "swap", variable: "--heading" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -35,11 +37,12 @@ const person = {
 };
 
 // The page starts still, so it also reads well without scripts. This runs before the first picture, so nothing jumps.
-const allowMotion = `matchMedia("(prefers-reduced-motion: reduce)").matches||document.body.classList.remove("still")`;
+// Mahide chose to show motion to everyone, so the reduced motion setting on a device is not followed.
+const allowMotion = `document.body.classList.remove("still")`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={font.variable} data-scroll-behavior="smooth">
+    <html lang="en" className={`${text.variable} ${headings.variable}`} data-scroll-behavior="smooth">
       <body className="still" suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: allowMotion }} />
         <a className="skip" href="#main">Skip to content</a>

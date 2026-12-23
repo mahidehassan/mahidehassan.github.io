@@ -46,11 +46,10 @@ export function startJourney(canvas: HTMLCanvasElement, onReady?: () => void) {
 
   // Built again whenever the layout changes, for example when a phone is turned or a window is widened.
   const media = gsap.matchMedia();
-  media.add({ narrow: "(max-width: 48rem)", wide: "(min-width: 48.01rem)", still: "(prefers-reduced-motion: reduce)" }, (context) => {
-    const { narrow, still } = context.conditions as { narrow: boolean; still: boolean };
+  media.add({ narrow: "(max-width: 48rem)", wide: "(min-width: 48.01rem)" }, (context) => {
+    const { narrow } = context.conditions as { narrow: boolean };
     phone = narrow;
     Object.assign(mug, startState());
-    document.body.classList.add("still");
 
     // The recipe. Each whole number is one step. Everything in it falls from the sky.
     // 0: the beans go first, then the mug tumbles down, lands, hops once and settles.
@@ -112,38 +111,31 @@ export function startJourney(canvas: HTMLCanvasElement, onReady?: () => void) {
       triggers.forEach((trigger, i) => ScrollTrigger.create({ ...trigger, onUpdate: update(i), onRefresh: update(i) }));
     };
 
-    if (still) {
-      make.progress(1);
-      walk.progress(1);
-      mug.spin = END;
-    } else {
-      document.body.classList.remove("still");
-      const line = phone ? "75%" : "60%";
-      const beat = phone ? { start: "top 60%", end: "bottom 80%" } : { start: "top 20%", end: "bottom 112%" };
-      drive(make, [
-        { start: () => innerHeight * 0.03, end: () => innerHeight * (phone ? 0.98 : 1.12) }, // nothing moves until you scroll
-        { trigger: "#coffee .beat", ...beat },
-        { trigger: "#work .beat", ...beat },
-        { trigger: "#experience .beat", ...beat },
-        { trigger: "#skills", start: phone ? "top 75%" : "top 35%", end: phone ? "bottom 75%" : "bottom 112%" },
-        { trigger: "#contact", start: `top ${line}`, end: "bottom bottom" },
-      ]);
-      const moves: Record<string, [number, number]> = { centre: [95, 45], finish: [80, 48], coffee: [65, 22], milk: [65, 22] };
-      drive(walk, stops.map((trigger, i) => {
-        // After a pour the mug is far to one side, so it leaves early to make room for the text.
-        const [from, to] = moves[trigger.dataset.mug!] ?? (stops[i - 1]?.matches(".beat") ? (phone ? [80, 45] : [112, 72]) : [95, 55]);
-        return { trigger, start: `top ${from}%`, end: `top ${to}%` };
-      }));
-      // On phones the line under the mug appears once the greeting has gone.
-      if (phone) gsap.fromTo(stage, { borderColor: "transparent" }, { borderColor: "#57524d", ease: "none", scrollTrigger: { start: () => innerHeight * 0.6, end: () => innerHeight * 0.9, scrub: true } });
-      // This heading fades in once it is above the mug, so it is never read through the foam.
-      if (!phone) gsap.fromTo(".around h2", { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: { trigger: "#skills", start: "top 24%", end: "top 10%", scrub: true } });
-      // It never stops turning: about one slow turn for each part of the page.
-      // The letter is upright when the last cocoa lands, then the mug makes one last lap to the finish.
-      const dusted = phone ? 75 : 112;
-      gsap.fromTo(mug, { spin: END - 5 }, { spin: END, ease: "none", onUpdate: redraw, scrollTrigger: { trigger: "#skills", start: 0, end: `bottom ${dusted}%`, scrub: 0.6 } });
-      gsap.fromTo(mug, { lap: 0 }, { lap: 1, ease: "sine.inOut", onUpdate: redraw, scrollTrigger: { trigger: "#skills", start: `bottom ${dusted}%`, endTrigger: ".journey", end: "bottom bottom", scrub: 0.6 } });
-    }
+    const line = phone ? "75%" : "60%";
+    const beat = phone ? { start: "top 60%", end: "bottom 80%" } : { start: "top 20%", end: "bottom 112%" };
+    drive(make, [
+      { start: () => innerHeight * 0.03, end: () => innerHeight * (phone ? 0.98 : 1.12) }, // nothing moves until you scroll
+      { trigger: "#coffee .beat", ...beat },
+      { trigger: "#work .beat", ...beat },
+      { trigger: "#experience .beat", ...beat },
+      { trigger: "#skills", start: phone ? "top 75%" : "top 35%", end: phone ? "bottom 75%" : "bottom 112%" },
+      { trigger: "#contact", start: `top ${line}`, end: "bottom bottom" },
+    ]);
+    const moves: Record<string, [number, number]> = { centre: [95, 45], finish: [80, 48], coffee: [65, 22], milk: [65, 22] };
+    drive(walk, stops.map((trigger, i) => {
+      // After a pour the mug is far to one side, so it leaves early to make room for the text.
+      const [from, to] = moves[trigger.dataset.mug!] ?? (stops[i - 1]?.matches(".beat") ? (phone ? [80, 45] : [112, 72]) : [95, 55]);
+      return { trigger, start: `top ${from}%`, end: `top ${to}%` };
+    }));
+    // On phones the line under the mug appears once the greeting has gone.
+    if (phone) gsap.fromTo(stage, { borderColor: "transparent" }, { borderColor: "#57524d", ease: "none", scrollTrigger: { start: () => innerHeight * 0.6, end: () => innerHeight * 0.9, scrub: true } });
+    // This heading fades in once it is above the mug, so it is never read through the foam.
+    if (!phone) gsap.fromTo(".around h2", { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: { trigger: "#skills", start: "top 24%", end: "top 10%", scrub: true } });
+    // It never stops turning: about one slow turn for each part of the page.
+    // The letter is upright when the last cocoa lands, then the mug makes one last lap to the finish.
+    const dusted = phone ? 75 : 112;
+    gsap.fromTo(mug, { spin: END - 5 }, { spin: END, ease: "none", onUpdate: redraw, scrollTrigger: { trigger: "#skills", start: 0, end: `bottom ${dusted}%`, scrub: 0.6 } });
+    gsap.fromTo(mug, { lap: 0 }, { lap: 1, ease: "sine.inOut", onUpdate: redraw, scrollTrigger: { trigger: "#skills", start: `bottom ${dusted}%`, endTrigger: ".journey", end: "bottom bottom", scrub: 0.6 } });
 
     redraw();
     return () => gsap.killTweensOf([make, walk]);
