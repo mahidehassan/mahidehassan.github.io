@@ -1,0 +1,289 @@
+import {
+  ACESFilmicToneMapping, BackSide, BoxGeometry, CircleGeometry, Color, DirectionalLight, DoubleSide, Euler, Group, HemisphereLight, IcosahedronGeometry,
+  InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera,
+  PlaneGeometry, PMREMGenerator, Quaternion, RingGeometry, Scene, SRGBColorSpace, Texture, Vector3, WebGLRenderer, type Material, type Object3D,
+} from "three";
+import { beanGeometry, bodyGeometry, cocoaTexture, handleGeometry, pourGeometry, topGeometry } from "./models.ts";
+import { BEANS, END, FALL, FLOOR, foamAt, FULL, grains, HEAP, insideAt, levelEdge, MIDDLE, mix, type Point3 } from "./shape.ts";
+import { startState, type MugState } from "./state.ts";
+import { drinkMaterial, groundFade, steamMaterial } from "./surface.ts";
+
+const LENS = 22; // a long lens, so the mug keeps its shape at the side of the screen
+const STEPS = 96;
+const SWEEP = 0.35; // how far the reflections move to each side, in radians
+
+/**
+ * The room everything reflects: a big soft window on the left, a warm strip on the right. Made here, so there is no file to load.
+ * The mug's walls lean in and we look down at them, so they only ever reflect what is low. `low` adds lights down there for the glaze.
+ */
+function roomLight(renderer: WebGLRenderer, low = false) {
+  const room = new Scene();
+  const panel = (color: string, power: number, size: [number, number], at: [number, number, number]) => {
+    const mesh = new Mesh(new PlaneGeometry(...size), new MeshBasicMaterial({ color: new Color(color).multiplyScalar(power), side: DoubleSide }));
+    mesh.position.set(...at);
+    mesh.lookAt(0, 0, 0);
+    room.add(mesh);
+  };
+  room.add(new Mesh(new BoxGeometry(30, 30, 30), new MeshBasicMaterial({ color: "#15100d", side: BackSide })));
+  panel("#fff0df", 9, [6, 8], [-9, 6, 4]);
+  panel("#ffc890", 7, [2.2, 9], [10, 3, -4]);
+  panel("#fff3e6", 4, [8, 4], [0, 12, 0]);
+  panel("#c79a76", 0.5, [12, 6], [3, 1, 13]);
+  if (low) {
+    // [left, right], [back, front] on a sheet 8 below the mug.
+    const sheet = (color: string, power: number, [left, right]: [number, number], [back, front]: [number, number]) => {
+      const mesh = new Mesh(new PlaneGeometry(right - left, front - back), new MeshBasicMaterial({ color: new Color(color).multiplyScalar(power), side: DoubleSide }));
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set((left + right) / 2, -8, (back + front) / 2);
+      room.add(mesh);
+    };
+    sheet("#fff0df", 7, [-13, -2.2], [-4.6, -2.7]);
+    sheet("#ffb87c", 5, [1.8, 14], [-8.5, -6.4]);
+  }
+  const generator = new PMREMGenerator(renderer);
+  const texture = generator.fromScene(room, 0.04).texture;
+  generator.dispose();
+  room.traverse(free);
+  return texture;
+}
+
+function free(object: Object3D) {
+  const mesh = object as Mesh;
+  mesh.geometry?.dispose();
+  for (const material of [mesh.material].flat() as (Material | undefined)[]) material?.dispose();
+}
+
+/** Builds the scene once and calls `onReady` when it can draw, and again if the browser had to reload it. `draw()` makes one picture from the state. Throws when the browser has no WebGL. */
+export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+
+  const scene = new Scene();
+  scene.environment = roomLight(renderer);
+  scene.environmentIntensity = 0.55;
+  const camera = new PerspectiveCamera(LENS, 1, 1, 60);
+
+  // The zero point of the room is the middle of the mug when it stands on the ground.
+  const key = new DirectionalLight("#fff0de", 2.1);
+  key.position.set(-4.2, 6.4, 4.4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.radius = 5;
+  key.shadow.bias = -0.0005;
+  key.shadow.normalBias = 0.05;
+  Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 2, far: 16 });
+  const edge = new DirectionalLight("#ffb77a", 1.5);
+  edge.position.set(5, 2.5, -4);
+  scene.add(key, key.target, edge, new HemisphereLight("#fff1e2", "#3a2418", 0.35));
+
+  const mug = new Group(); // stands where the mug is, and never tilts
+  const tilting = new Group();
+  // Dark glaze: the colour stays nearly black, and the clear coat on top carries the shine.
+  const ceramic = new MeshPhysicalMaterial({ color: "#241c18", roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.07, envMap: roomLight(renderer, true) });
+  for (const geometry of [bodyGeometry(), handleGeometry()]) {
+    const mesh = new Mesh(geometry, ceramic);
+    mesh.position.y = -MIDDLE;
+    mesh.castShadow = mesh.receiveShadow = true;
+    tilting.add(mesh);
+  }
+  mug.add(tilting);
+  scene.add(mug);
+
+  const letter = cocoaTexture();
+  const { material: drink, uniforms } = drinkMaterial(letter);
+  const top = topGeometry(STEPS, 24), surface = new Mesh(top.geometry, drink);
+  surface.receiveShadow = true;
+  surface.frustumCulled = false;
+  mug.add(surface);
+
+  const pour = (side: 1 | -1, size: number, material: MeshPhysicalMaterial) => {
+    const { geometry, shape } = pourGeometry(), mesh = new Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    mesh.castShadow = true;
+    mug.add(mesh);
+    return (head: number, tail: number, centre: Point3, high: number, flow: number) => {
+      mesh.visible = head > 0 && tail < 1;
+      if (mesh.visible) shape([side * 1.35, high, -0.1], [centre[0] + side * 0.05, centre[1] - 0.01, centre[2] + 0.05], head, tail, size, flow);
+      return head >= 1 && tail < 1;
+    };
+  };
+  const pourCoffee = pour(1, 0.7, new MeshPhysicalMaterial({ color: "#4f301c", roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08 }));
+  const pourMilk = pour(-1, 1.2, new MeshPhysicalMaterial({ color: "#f4ebdf", roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.2 }));
+
+  const dust = grains(160), powder = new InstancedMesh(new IcosahedronGeometry(0.0085, 0), new MeshStandardMaterial({ color: "#8a5028", roughness: 1 }), dust.length);
+  powder.frustumCulled = false;
+  mug.add(powder);
+
+  const beans = new InstancedMesh(beanGeometry(), new MeshPhysicalMaterial({ color: "#4a2512", roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.35 }), BEANS.length);
+  beans.frustumCulled = false;
+  scene.add(beans);
+
+  const steam = new Mesh(new PlaneGeometry(1.9, 1.9), steamMaterial());
+  steam.renderOrder = 3;
+  scene.add(steam);
+
+  const flat = (geometry: CircleGeometry | RingGeometry, material: MeshBasicMaterial | MeshStandardMaterial, up: number) => {
+    const mesh = new Mesh(geometry, material);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = -MIDDLE + up;
+    scene.add(mesh);
+    return mesh;
+  };
+  const lit = new MeshStandardMaterial({ color: "#4b3a2e", roughness: 0.95, transparent: true, depthWrite: false, envMapIntensity: 0.4, dithering: true });
+  const dark = new MeshBasicMaterial({ color: "#070504", transparent: true, depthWrite: false, dithering: true });
+  const wave = new MeshBasicMaterial({ color: "#d9c7b4", transparent: true, depthWrite: false });
+  Object.assign(lit, groundFade("1.5"));
+  Object.assign(dark, groundFade("0.9"));
+  const ground = flat(new CircleGeometry(3.4, 64), lit, 0);
+  ground.receiveShadow = true;
+  const contact = flat(new CircleGeometry(0.9, 48), dark, 0.004);
+  const ring = flat(new RingGeometry(0.985, 1, 96), wave, 0.008);
+  [ground, contact, ring].forEach((mesh, i) => { mesh.renderOrder = i - 3; });
+
+  const place = new Matrix4(), spot = new Vector3(), turn = new Quaternion(), size = new Vector3(), across = new Vector3(), upward = new Vector3();
+  const radians = MathUtils.DEG2RAD;
+  let width = 0, height = 0, ready = false;
+
+  /** `band` is the height the mug lives in, when that is less than the whole canvas (phones). */
+  function draw(s: MugState, band?: number) {
+    const W = canvas.clientWidth, deep = canvas.clientHeight, H = band ?? deep;
+    if (!ready || !W || !deep) return;
+    if (W !== width || deep !== height) {
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+      renderer.setSize(W, deep, false);
+      width = W;
+      height = deep;
+    }
+
+    // Framing. One `unit` of the room is this many pixels at the mug.
+    const unit = W < 768 ? Math.min(H * 0.27, W * 0.3) : Math.min(H * 0.245, W * 0.165);
+    const cx = W * (0.5 + s.x), home = H * 0.57;
+    const distance = deep / (2 * unit * Math.tan((LENS / 2) * radians));
+    camera.position.set(0, Math.sin(s.view) * distance, Math.cos(s.view) * distance);
+    camera.lookAt(0, 0, 0);
+    camera.aspect = W / deep;
+    camera.near = distance * 0.3;
+    camera.far = distance * 2;
+    // Slides the picture instead of the camera, so the mug keeps its shape on either side.
+    camera.setViewOffset(W, deep, W / 2 - cx, deep / 2 - home, W, deep);
+
+    // The mug
+    const pose = { roll: -(s.tilt + s.lean) * radians, nod: (s.toward + s.flip) * radians }, turned = (s.spin + s.lap) * Math.PI * 2;
+    const lift = (s.sky * (home / unit + 2.2) + s.hop) / Math.cos(s.view);
+    mug.visible = s.sky < 1;
+    mug.position.y = lift;
+    tilting.rotation.copy(new Euler(pose.nod, -turned, pose.roll, "ZXY"));
+    // A round mug looks the same from every side, so the room's light slides across the glaze as it turns.
+    ceramic.envMapRotation.y = Math.sin(turned) * SWEEP;
+    key.target.position.y = lift * 0.5;
+    key.position.y = 6.4 + lift * 0.5;
+
+    // The ground
+    const near = 1 - Math.min(1, s.sky * 1.3 + s.hop * 0.8);
+    ground.visible = contact.visible = near > 0;
+    ground.scale.setScalar(band === undefined ? 1 : 0.72);
+    lit.opacity = 0.9 * near;
+    dark.opacity = 0.95 * near ** 2;
+    ring.visible = s.ring > 0 && s.ring < 1;
+    ring.scale.setScalar(0.75 + s.ring * 1.3);
+    wave.opacity = 0.5 * (1 - s.ring) ** 1.5;
+
+    // The drink
+    const face = turned - END * Math.PI * 2, pile = HEAP * s.foam ** 2; // it spreads first and piles up after
+    const { centre, reach } = levelEdge(s.level, pose, STEPS), high = (home / unit + 0.6) / Math.cos(s.view);
+    surface.visible = s.level > FLOOR + 0.01;
+    if (surface.visible) {
+      surface.position.set(...centre);
+      top.level(reach, pile, face);
+    }
+    const flow = s.level + s.coffeeTail + s.milkTail;
+    const coffeeLands = pourCoffee(s.coffeeHead, s.coffeeTail, centre, high, flow), milkLands = pourMilk(s.milkHead, s.milkTail, centre, high, flow);
+    const u = uniforms;
+    u.uLand.value.set(s.milkHead > 0 ? -0.05 : 0.05, 0.05);
+    u.uMix.value = s.mix;
+    u.uWhite.value = s.white;
+    u.uFoamed.value = s.foam;
+    u.uPile.value = pile;
+    u.uCocoa.value = s.cocoa;
+    u.uFace.value = face;
+    u.uRipple.value = coffeeLands || milkLands ? 1 : 0;
+    u.uFlow.value = flow;
+
+    powder.visible = s.cocoa > 0 && s.cocoa < 4;
+    if (powder.visible) {
+      const c = Math.cos(face), d = Math.sin(face);
+      dust.forEach((grain, i) => {
+        const t = (s.cocoa - grain.shake - grain.wait) / FALL, falling = t > 0 && t < 1;
+        spot.set(centre[0] + grain.x * c - grain.z * d + grain.drift * 0.5 * (1 - t), mix(high, centre[1] + pile * foamAt(Math.hypot(grain.x, grain.z) / insideAt(s.level), Math.atan2(grain.z, grain.x)), t * t), centre[2] + grain.x * d + grain.z * c);
+        powder.setMatrixAt(i, place.compose(spot, turn.identity(), size.setScalar(falling ? grain.size : 0)));
+      });
+      powder.instanceMatrix.needsUpdate = true;
+    }
+
+    // Beans hang in front of us like a picture, so they are placed by their position on the screen.
+    beans.visible = s.beans < 1;
+    if (beans.visible) {
+      camera.updateMatrixWorld();
+      across.setFromMatrixColumn(camera.matrixWorld, 0);
+      upward.setFromMatrixColumn(camera.matrixWorld, 1);
+      BEANS.forEach(([over, down, big, angle], i) => {
+        const x = W * over, y = (down + s.beans * 1.3 * (0.75 + big * 0.35)) * deep;
+        spot.set(0, 0, 0).addScaledVector(across, (x - cx) / unit).addScaledVector(upward, (home - y) / unit);
+        turn.setFromEuler(new Euler(Math.sin(angle * 3) * 0.7 + s.beans * 5, Math.cos(angle * 2) * 0.6 + s.beans * (i % 2 ? 3 : -4), angle + s.beans * (i % 2 ? 4 : -3)));
+        beans.setMatrixAt(i, place.compose(spot, turn, size.setScalar(big)));
+      });
+      beans.instanceMatrix.needsUpdate = true;
+    }
+
+    steam.visible = s.steam > 0.01;
+    if (steam.visible) {
+      steam.quaternion.copy(camera.quaternion);
+      upward.setFromMatrixColumn(camera.matrixWorld, 1);
+      steam.position.set(0, FULL - MIDDLE + HEAP + 0.1 + lift, 0).addScaledVector(upward, 0.85);
+      steam.material.uniforms.uAmount!.value = s.steam;
+      steam.material.uniforms.uRise!.value = s.steam * 1.3 + s.lap;
+    }
+
+    // On phones the text scrolls below the band, so nothing may be drawn over it once the beans have gone.
+    const cut = band !== undefined && s.beans >= 1;
+    renderer.setScissorTest(false);
+    renderer.clear();
+    renderer.setScissorTest(cut);
+    if (cut) renderer.setScissor(0, deep - H, W, H);
+    renderer.render(scene, camera);
+  }
+
+  // Browsers can drop the graphics memory. Three.js reloads everything except the reflections, so those are made again.
+  const restore = () => {
+    scene.environment = roomLight(renderer);
+    ceramic.envMap = roomLight(renderer, true);
+    onReady();
+  };
+  canvas.addEventListener("webglcontextrestored", restore);
+
+  // Prepare every part before it is needed. Otherwise the page stops for a moment the first time each one appears.
+  let gone = false;
+  renderer.compileAsync(scene, camera).catch(() => {}).then(() => {
+    if (gone) return;
+    ready = true;
+    draw({ ...startState(), sky: 0, beans: 0.5, level: 1, coffeeHead: 1, milkHead: 1, white: 0.3, foam: 0.5, cocoa: 0.5, steam: 0.5, ring: 0.5 });
+    onReady();
+  });
+
+  function dispose() {
+    gone = true;
+    canvas.removeEventListener("webglcontextrestored", restore);
+    scene.traverse(free);
+    letter.dispose();
+    (scene.environment as Texture | null)?.dispose();
+    ceramic.envMap?.dispose();
+    key.shadow.map?.dispose();
+    renderer.dispose();
+  }
+
+  return { draw, dispose, renderer };
+}

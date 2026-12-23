@@ -1,0 +1,4 @@
+/* Temporary. Tasks 8.1 to 8.3 in docs/PORTFOLIO-PLAN.md set the real colours, font and sizes. */
+:root { color-scheme: dark; }
+body { margin: 0; padding: 2rem; background: #141312; color: #efebe6; font: 1.0625rem/1.6 system-ui, sans-serif; }
+a { color: inherit; }
