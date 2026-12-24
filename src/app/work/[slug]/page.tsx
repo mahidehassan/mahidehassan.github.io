@@ -49,20 +49,22 @@ export default async function Story({ params }: Props) {
         <dl className={styles.facts}>
           {study.facts.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
+        {study.note && <p className={styles.note}>{study.note}</p>}
         {study.link && (
           <a className="button" href={study.link.href}>{study.link.label} <ArrowUpRightIcon size={18} weight="bold" aria-hidden="true" /></a>
         )}
         {study.hero && <Shot figure={study.hero} eager />}
 
-        {study.sections.map(({ heading, body, points, figures }) => (
+        {study.sections.map(({ heading, body, points, aside, figures, compare }) => (
           <section key={heading}>
             <h2>{heading}</h2>
             <div className={styles.text}>
               {body?.map((text) => <p key={text}>{text}</p>)}
               {points && <dl>{points.map(({ title, text }) => <div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl>}
+              {aside && <Shot figure={aside} />}
             </div>
             {figures && (
-              <div className={figures.length > 1 ? styles.pair : styles.single}>
+              <div className={compare ? `${styles.pair} ${styles.compare}` : figures.length > 1 ? styles.pair : styles.single}>
                 {figures.map((figure) => <Shot key={figure.src} figure={figure} />)}
               </div>
             )}

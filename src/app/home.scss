@@ -6,6 +6,7 @@ $band: 38svh; // phones: the height of the mug's band under the menu
 
 .hero {
   position: relative; z-index: 2; min-height: $screen; display: grid; place-content: center; justify-items: center; text-align: center; padding-block: 3rem;
+  img { width: clamp(4rem, 26svh - 5rem, 8rem); border-radius: 50%; margin-bottom: 1.5rem; } // smaller on short screens, so the buttons still fit
   h1 { max-width: 18ch; }
   p { font-size: 1.25rem; margin-top: 1.5rem; }
 }

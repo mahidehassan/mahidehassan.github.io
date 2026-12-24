@@ -2,6 +2,8 @@ import { figures, type Figure } from "./cases";
 
 type Card = { title: string; role: string; figure: Figure; text?: string; note?: string; link?: { label: string; href: string } };
 
+export const portrait = { src: "mahide", widths: [192, 384], width: 384, height: 384, alt: "Mahide, smiling, in a white shirt." };
+
 const concept = "Picture: my 2026 redesign concept";
 
 export const work: Card[] = [
@@ -9,7 +11,7 @@ export const work: Card[] = [
     title: "Orbitax website",
     role: "Web design and front end",
     figure: figures.orbitaxHome,
-    text: "I redesigned a tax software company’s website and built it. Its mobile Lighthouse score went from 37 to 87.",
+    text: "I redesigned a tax software company’s website so marketing can publish without a developer. The move to Next.js took its mobile Lighthouse score from about 37 to 99.",
     link: { label: "Read the Orbitax story", href: "/work/orbitax/" },
   },
   {
@@ -25,11 +27,18 @@ export const work: Card[] = [
     role: "Mobile app design",
     figure: figures.nidleCover,
     text: "I designed the complete mobile app for a smart garment factory, from wireframes to final screens.",
-    note: concept,
+    note: `${concept}, under a changed name`,
     link: { label: "Read the Nidle story", href: "/work/nidle/" },
   },
   { title: "Swisscontact", role: "Report website design", figure: figures.swisscontact },
-  { title: "Payra Port", role: "Management system design", figure: figures.payra },
+  {
+    title: "Payra Port",
+    role: "Web app design, part of the front end",
+    figure: figures.payraPanel,
+    text: "I designed a seaport’s system for water requests, from approval to payment, and built part of it.",
+    note: concept,
+    link: { label: "Read the Payra Port story", href: "/work/payra-port/" },
+  },
 ];
 
 /** Every fact here is also in the CV. */
@@ -44,7 +53,7 @@ export const history = [
     place: "Intellier",
     title: "UI/UX Engineer",
     when: "Apr 2022 - Jan 2023",
-    text: "Designed a point-of-sale interface used in all 39 active Twelve Clothing outlets, then improved it from staff feedback.",
+    text: "Designed a point-of-sale interface, across both Intellier roles, now used in all 39 active Twelve Clothing outlets. Improved it from staff feedback.",
   },
   {
     place: "Intellier",

@@ -11,6 +11,8 @@
   dd { margin: 0; }
 }
 
+.note { max-width: 40rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+
 .story {
   figure {
     margin-top: 3rem;
@@ -30,10 +32,12 @@
   dl { display: grid; gap: 1.5rem; }
   dt { font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
   dd { margin: 0.25rem 0 0; max-width: 36rem; color: var(--soft); }
+  figure:first-child { margin-top: 0; }
 }
 .single, .pair { grid-column: 1 / -1; }
 .single > div { margin-top: 3rem; }
 .pair { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 2.5rem; align-items: end; }
+.compare { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 
 .results {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5rem 2rem;

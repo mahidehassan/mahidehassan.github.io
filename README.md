@@ -33,4 +33,4 @@ npm run dev
 
 `npm test` runs the tests, `npm run typecheck` checks the types, and `npm run build` writes the site to `out/`. A push to `main` tests, builds and publishes it.
 
-The checkout on the Twelve Clothing page and the Nidle screens are 2026 redesign concepts with sample data.
+The checkout on the Twelve Clothing page, the Nidle screens and the new Payra Port screens are 2026 redesign concepts with sample data.

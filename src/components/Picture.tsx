@@ -1,6 +1,6 @@
 import type { Figure } from "@/content/cases";
 
-type Props = { figure: Figure; sizes: string; eager?: boolean; className?: string };
+type Props = { figure: Omit<Figure, "caption">; sizes: string; eager?: boolean; className?: string };
 
 /** Static export has no image server, so sizes are generated ahead of time. */
 export function Picture({ figure, sizes, eager, className }: Props) {
