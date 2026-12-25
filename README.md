@@ -22,7 +22,6 @@ The text comes first and the 3D loads after it. Without WebGL, without scripts o
 | `src/components` | Menu, pictures, the mug on the page and the checkout demo |
 | `src/app` | The home page, the project stories and their styles |
 | `src/styles` | What every style file shares |
-| `docs/PORTFOLIO-PLAN.md` | The work plan and what has been checked |
 
 ## Run it
 
