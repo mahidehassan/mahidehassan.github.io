@@ -120,8 +120,8 @@ export const grains = (each: number): Grain[] =>
 /** How long one grain takes to fall, as a share of a shake. */
 export const FALL = 0.45;
 
-/** Beans around the greeting: across, down, size, turn. */
-export const BEANS: [number, number, number, number][] = [
-  [0.08, 0.2, 0.9, 0.4], [0.2, 0.82, 0.6, 2.1], [0.34, 0.1, 0.7, 3.4], [0.45, 0.9, 0.5, 5.1],
-  [0.63, 0.14, 0.55, 1.2], [0.74, 0.8, 0.8, 4.2], [0.87, 0.26, 0.65, 2.8], [0.93, 0.72, 1, 5.9],
+/** Beans around the greeting: size, turn, then across and down on a wide screen and on a phone. They keep clear of the portrait. Two wait above a phone's screen. */
+export const BEANS: [size: number, turn: number, wide: [number, number], phone: [number, number]][] = [
+  [0.9, 0.4, [0.08, 0.2], [0.09, 0.24]], [0.6, 2.1, [0.2, 0.82], [0.17, 0.07]], [0.7, 3.4, [0.34, 0.1], [0.82, 0.06]], [0.5, 5.1, [0.45, 0.9], [0.07, 0.46]],
+  [0.55, 1.2, [0.54, 0.16], [0.3, -0.1]], [0.8, 4.2, [0.52, 0.76], [0.66, -0.14]], [0.65, 2.8, [0.87, 0.2], [0.9, 0.26]], [1, 5.9, [0.95, 0.46], [0.97, 0.5]],
 ];

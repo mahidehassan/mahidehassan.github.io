@@ -3,7 +3,8 @@ import { Header } from "@/components/Header";
 import { Links } from "@/components/Links";
 import { Mug } from "@/components/Mug";
 import { Picture } from "@/components/Picture";
-import { history, portrait, skills, work } from "@/content/home";
+import { Portrait } from "@/components/Portrait";
+import { history, skills, work } from "@/content/home";
 import { site } from "@/content/site";
 import "./home.scss";
 
@@ -25,7 +26,7 @@ export default function Home() {
       <Header />
       <main id="main" className="home">
         <div className="hero wrap">
-          <Picture figure={portrait} sizes="8rem" eager />
+          <Portrait />
           <h1>Hey, I’m Mahide, and I love cappuccino.</h1>
           <p>So let’s make a cappuccino, shall we? On the way, I’ll show you my work as a UI/UX engineer.</p>
           <div className="actions">

@@ -5,12 +5,28 @@
 $band: 38svh; // phones: the height of the mug's band under the menu
 
 .hero {
-  position: relative; z-index: 2; min-height: $screen; display: grid; place-content: center; justify-items: center; text-align: center; padding-block: 3rem;
-  img { width: clamp(4rem, 26svh - 5rem, 8rem); border-radius: 50%; margin-bottom: 1.5rem; } // smaller on short screens, so the buttons still fit
-  h1 { max-width: 18ch; }
-  p { font-size: 1.25rem; margin-top: 1.5rem; }
+  position: relative; z-index: 2; min-height: $screen; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; padding-block: 1rem;
+  h1 { font-size: clamp(2.25rem, 4.7vw, 4.5rem); max-width: 13ch; }
+  p { font-size: 1.25rem; max-width: 30rem; margin-top: 1.5rem; }
+  h1, p, .actions { position: relative; z-index: 1; } // the beans fly behind the text
 }
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 2rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+
+// The portrait. Its sheet is 500 wide and 600 tall, like in src/portrait/beans.ts. The canvas is larger, so the beans can fly in and fall out.
+// On screens wider than the text column it moves out to the right, so it keeps clear of the headline.
+.portrait {
+  position: absolute; top: calc(50% + 0.75rem); right: min(2vw, 20rem - 23vw); translate: 0 -50%; height: min(100svh - 6rem, 50vw); aspect-ratio: 5 / 6;
+  img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .whole { display: none; }
+  .under { opacity: 0; }
+}
+.beans { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 100vw; height: 190%; pointer-events: none; }
+@mixin still-portrait {
+  .whole { display: block; }
+  .under, + .beans { display: none; }
+}
+.still .portrait, .portrait[data-still] { @include still-portrait; }
+@media (prefers-reduced-motion: reduce) { .portrait { @include still-portrait; } }
 
 // The mug has its own layer behind the text, as wide as the screen.
 .home { overflow-x: clip; }
@@ -94,7 +110,12 @@ $band: 38svh; // phones: the height of the mug's band under the menu
     canvas { position: static; } // taller than its band, so the beans can fall down the whole screen
   }
   .still .stage canvas { height: 100%; }
-  .hero h1 { font-size: clamp(1.75rem, 9.2vw, 2.75rem); }
+  .hero {
+    align-content: end; justify-items: center; text-align: center; padding-block: 0 2rem;
+    h1 { font-size: clamp(1.75rem, 9.2vw, 2.75rem); max-width: 18ch; }
+  }
+  .portrait { position: relative; inset: auto; translate: none; height: clamp(6rem, 100svh - 24rem, 28rem); margin-bottom: 0.5rem; }
+  .actions { justify-content: center; }
   .left, .right, #contact { width: auto; }
   .rise { height: 114svh; }
   #about, #projects, #jobs { padding-bottom: 3rem; }
@@ -108,4 +129,15 @@ $band: 38svh; // phones: the height of the mug's band under the menu
   .around h2 { text-align: left; }
   .skill { padding-top: 3.5rem; }
   #contact { min-height: calc(62svh - var(--bar)); }
+}
+
+// Small phones: everything in the greeting is a little tighter, so the buttons can be seen without scrolling.
+@media (max-width: 48rem) and (max-height: 43rem) {
+  .hero {
+    padding-bottom: 1rem;
+    p { font-size: 1.0625rem; margin-top: 0.75rem; }
+  }
+  .portrait { height: clamp(6rem, 100svh - 21.5rem, 28rem); }
+  .actions { gap: 0.5rem; margin-top: 1.25rem; }
+  .actions .button { padding-inline: 0.9rem; }
 }

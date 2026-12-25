@@ -17,6 +17,7 @@ The text comes first and the 3D loads after it. Without WebGL, without scripts o
 |---|---|
 | `src/content` | All text, project facts and picture details |
 | `src/mug` | The 3D mug and its scroll journey, with tests |
+| `src/portrait` | The portrait made of coffee beans, with tests |
 | `src/components` | Menu, pictures, the mug on the page and the checkout demo |
 | `src/app` | The home page, the project stories and their styles |
 | `src/styles` | What every style file shares |

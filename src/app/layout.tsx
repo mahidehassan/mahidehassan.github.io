@@ -38,6 +38,7 @@ const person = {
 
 // The page starts still, so it also reads well without scripts. This runs before the first picture, so nothing jumps.
 // Mahide chose to show motion to everyone, so the reduced motion setting on a device is not followed.
+// The bean portrait is the one exception: it is a still picture there.
 const allowMotion = `document.body.classList.remove("still")`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

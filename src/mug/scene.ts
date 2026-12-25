@@ -230,7 +230,8 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
       camera.updateMatrixWorld();
       across.setFromMatrixColumn(camera.matrixWorld, 0);
       upward.setFromMatrixColumn(camera.matrixWorld, 1);
-      BEANS.forEach(([over, down, big, angle], i) => {
+      BEANS.forEach(([big, angle, wide, phone], i) => {
+        const [over, down] = band === undefined ? wide : phone;
         const x = W * over, y = (down + s.beans * 1.3 * (0.75 + big * 0.35)) * deep;
         spot.set(0, 0, 0).addScaledVector(across, (x - cx) / unit).addScaledVector(upward, (home - y) / unit);
         turn.setFromEuler(new Euler(Math.sin(angle * 3) * 0.7 + s.beans * 5, Math.cos(angle * 2) * 0.6 + s.beans * (i % 2 ? 3 : -4), angle + s.beans * (i % 2 ? 4 : -3)));
