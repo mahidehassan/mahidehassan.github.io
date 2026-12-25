@@ -64,9 +64,9 @@ export function handleGeometry() {
   return geometry;
 }
 
-/** One coffee bean, about 0.4 long: flat underneath and split by a curved crease. */
-export function beanGeometry() {
-  const geometry = new SphereGeometry(1, 40, 28);
+/** One coffee bean, about 0.4 long: flat underneath and split by a curved crease. Small beans need fewer points. */
+export function beanGeometry(around = 40, along = 28) {
+  const geometry = new SphereGeometry(1, around, along);
   const position = geometry.getAttribute("position");
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);

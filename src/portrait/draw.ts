@@ -30,7 +30,7 @@ const SIDE = 40; // of one shape in the picture. They stand below each other.
 const ROAST = [[26, 16, 11], [78, 42, 22], [176, 108, 62], [236, 186, 134], [255, 240, 220]] as const, STEPS = [0, 0.2, 0.5, 0.8, 1] as const;
 
 /** From dark roast to foam white. `light` goes from 0 to 1. */
-function roast(light: number) {
+export function roast(light: number) {
   const n = Math.max(0, STEPS.findLastIndex((step, i) => i < STEPS.length - 1 && light >= step)), part = (light - STEPS[n]!) / (STEPS[n + 1]! - STEPS[n]!);
   return ROAST[n]!.map((from, i) => from + (ROAST[n + 1]![i]! - from) * part);
 }

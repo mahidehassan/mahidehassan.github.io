@@ -8,6 +8,7 @@ export const startState = () => ({
   hop: 0,
   ring: 0, // the wave on the ground when it lands
   beans: 0, // 0 is around the greeting, 1 is gone
+  fall: 0, // how much of the bean portrait has left for the mug
   // Where the mug is and how it stands
   view: 0.47, // how far the camera looks down, in radians
   x: 0, // sideways, as a share of the screen width
@@ -18,7 +19,7 @@ export const startState = () => ({
   lap: 0, // the last full turn, before the finish
   // What is inside
   level: FLOOR,
-  coffeeHead: 0, coffeeTail: 0, // the front and the end of the falling coffee
+  waterHead: 0, waterTail: 0, // the front and the end of the falling water
   milkHead: 0, milkTail: 0,
   mix: 0, // coffee to milky coffee
   white: 0, // how far the milk or foam covers the top

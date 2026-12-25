@@ -19,9 +19,9 @@ const noise = /* glsl */ `
 const head = /* glsl */ `
   varying vec2 vTop;
   varying float vShare, vUp;
-  uniform vec3 uCoffee, uCrema, uMixed, uMilk, uFoam, uCocoaColor;
+  uniform vec3 uWater, uTea, uCoffee, uCrema, uMixed, uMilk, uFoam, uCocoaColor;
   uniform vec2 uLand;
-  uniform float uMix, uWhite, uFoamed, uCocoa, uFace, uRipple, uFlow, uPile;
+  uniform float uBrew, uMix, uWhite, uFoamed, uCocoa, uFace, uRipple, uFlow, uPile;
   uniform sampler2D uLetter;
   ${noise}
   // Distance to the nearest bubble: below zero is inside one.
@@ -35,8 +35,9 @@ const head = /* glsl */ `
     }
     return nearest;
   }
-  // The foam and the letter turn with the mug.
-  vec2 turned() { float c = cos(uFace), s = sin(uFace); return vec2(vTop.x * c + vTop.y * s, -vTop.x * s + vTop.y * c); }
+  // Everything that lies in the mug turns with it: the milk, the foam and the letter.
+  vec2 turnedBy(vec2 p) { float c = cos(uFace), s = sin(uFace); return vec2(p.x * c + p.y * s, -p.x * s + p.y * c); }
+  vec2 turned() { return turnedBy(vTop); }
   // Measured along the foam instead of from above, so the bubbles stay round on the steep side.
   vec2 along(vec2 q) { return q * (1.0 + (uPile - vUp) / max(length(q), 0.2)); }
   float powderAt(vec2 q) {
@@ -50,24 +51,33 @@ const head = /* glsl */ `
 const color = /* glsl */ `
   {
     vec2 q = turned();
-    float warp = fbm(vTop * 3.4 + 2.0) - 0.47, small = fbm(q * 11.0) - 0.47;
+    float warp = fbm(q * 3.4 + 2.0) - 0.47, small = fbm(q * 11.0) - 0.47;
 
     // Coffee: dark in the middle, golden where it meets the wall.
     float crema = smoothstep(0.74, 0.97, vShare + warp * 0.24 + small * 0.1);
     vec3 drink = mix(uCoffee, uCrema, crema * 0.85);
     drink = mix(drink, uMixed * (0.86 + 0.34 * fbm(q * 5.0)), uMix * (0.9 - 0.25 * crema));
 
+    // It starts as clear water, and the beans colour it.
+    drink = mix(mix(uWater, uTea, min(1.0, uBrew * 1.6)), drink, uBrew * uBrew);
+    diffuseColor.a = mix(0.42, 1.0, uBrew);
+
     // Milk opens from where it lands. As it becomes foam it spreads to the wall and leaves a brown ring.
     float wide = uWhite * 1.02;
-    vec2 landing = uLand * (1.0 - uFoamed);
-    float from = mix(length(vTop - landing) / ${insideAt(FULL).toFixed(3)}, vShare, uFoamed);
+    // The pool starts under the falling milk, then drifts to the middle and turns there.
+    vec2 pool = q - turnedBy(uLand) * (1.0 - smoothstep(0.02, 0.2, uWhite));
+    float from = mix(length(pool) / ${insideAt(FULL).toFixed(3)}, vShare, uFoamed);
     float uneven = mix(warp * 0.3 + small * 0.02, warp * 0.12 + small * 0.03, uFoamed);
     float white = smoothstep(wide + 0.035, wide - 0.06, from + uneven) * smoothstep(0.0, 0.06, uWhite);
     // Thin streaks of milk follow the swirl around the pool.
-    float swirl = atan(vTop.y - landing.y, vTop.x - landing.x) + from * 5.0 + warp * 3.0;
+    float swirl = atan(pool.y, pool.x) + from * 5.0 + warp * 3.0;
     float ribbon = smoothstep(0.55, 1.0, sin(swirl * 2.0)) * smoothstep(wide + 0.42, wide, from) * smoothstep(0.0, 0.12, uWhite) * (1.0 - uFoamed) * 0.5;
     vec3 top = mix(uMilk, uFoam * (0.95 + 0.09 * fbm(q * 7.0)), uFoamed);
     drink = mix(drink, top, max(white, ribbon));
+    // Coffee marbles the foam, in a loose spiral. It is what shows that the foam turns.
+    float bend = atan(q.y, q.x) + vShare * 3.2 + warp * 4.0;
+    float vein = smoothstep(0.62, 1.0, sin(bend * 2.0)) * smoothstep(0.12, 0.45, vShare) * smoothstep(0.98, 0.7, vShare);
+    drink = mix(drink, uMixed, vein * white * uFoamed * (0.3 + 0.5 * fbm(q * 6.0)));
 
     frothy = white * uFoamed;
     vec2 skin = along(q);
@@ -105,15 +115,15 @@ const bumps = /* glsl */ `
   }
 `;
 
-/** The top of the drink. One material goes from black coffee to a finished cappuccino. */
+/** The top of the drink. One material goes from clear water to black coffee to a finished cappuccino. */
 export function drinkMaterial(letter: Texture) {
   const uniforms = {
-    uCoffee: { value: new Color("#1d0b04") }, uCrema: { value: new Color("#8a6444") }, uMixed: { value: new Color("#a78a70") },
+    uWater: { value: new Color("#34403f") }, uTea: { value: new Color("#471a07") }, uCoffee: { value: new Color("#1d0b04") }, uCrema: { value: new Color("#8a6444") }, uMixed: { value: new Color("#a78a70") },
     uMilk: { value: new Color("#f6ede0") }, uFoam: { value: new Color("#f3e8d8") }, uCocoaColor: { value: new Color("#381c0e") },
-    uLand: { value: new Vector2() }, uMix: { value: 0 }, uWhite: { value: 0 }, uFoamed: { value: 0 }, uCocoa: { value: 0 },
+    uLand: { value: new Vector2() }, uBrew: { value: 0 }, uMix: { value: 0 }, uWhite: { value: 0 }, uFoamed: { value: 0 }, uCocoa: { value: 0 },
     uFace: { value: 0 }, uRipple: { value: 0 }, uFlow: { value: 0 }, uPile: { value: 0 }, uLetter: { value: letter },
   };
-  const material = new MeshPhysicalMaterial({ roughness: 0.1 });
+  const material = new MeshPhysicalMaterial({ roughness: 0.1, transparent: true });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -126,6 +136,23 @@ export function drinkMaterial(letter: Texture) {
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${bumps}`);
   };
   return { material, uniforms };
+}
+
+/** Falling water. It has no colour of its own: we only see the lights it catches, and its edges. */
+export function waterMaterial() {
+  const material = new MeshPhysicalMaterial({ color: "#a9bfc4", metalness: 0.65, roughness: 0.08, transparent: true, depthWrite: false, envMapIntensity: 1.6 });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <normal_fragment_maps>", /* glsl */ `#include <normal_fragment_maps>
+      vec3 at = vViewPosition;
+      normal = normalize(normal + 0.55 * vec3(sin(at.y * 7.0 + at.x * 26.0) + 0.7 * sin(at.y * 17.0 - at.x * 19.0), 0.8 * sin(at.y * 11.0 + at.x * 33.0), 0.0));`)
+      .replace("#include <opaque_fragment>", /* glsl */ `
+      float side = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), light = dot(outgoingLight, vec3(0.333));
+      outgoingLight += vec3(0.30, 0.36, 0.38) * side * side;
+      diffuseColor.a = clamp(0.05 + 0.35 * side * side + 0.95 * smoothstep(0.1, 0.75, light), 0.0, 0.9);
+      #include <opaque_fragment>`);
+  };
+  return material;
 }
 
 /** Steam: three soft ribbons that bend as they rise. It only moves when `uRise` does. */

@@ -15,6 +15,11 @@ export function fade(y: number) {
   return 1 - t * t * (3 - 2 * t);
 }
 
+/** When a bean leaves for the mug, as a share of the whole pour. The shirt goes first and the hair last. */
+export const leaves = (y: number, i: number) => Math.max(0, 0.5 * (1 - y / TALL)) + 0.2 * chance(i * 3 + 9);
+/** How long one bean is on its way to the mug, as a share of the whole pour. */
+export const TRIP = 0.3;
+
 /** How much of the soft picture under the beans can be seen. It fills the small gaps in the face. */
 export const underneath = (gather: number, fall: number) => clamp((gather - 0.72) / 0.28) * clamp(1 - fall * 5);
 
@@ -24,14 +29,16 @@ export const underneath = (gather: number, fall: number) => clamp((gather - 0.72
  */
 export function createBeans(list: number[]) {
   const count = list.length / 4, spots = new Float32Array(count * 4), push = new Float32Array(count * 4);
+  const start = Float32Array.from({ length: count }, (_, i) => leaves(list[i * 4 + 1]! / 10, i));
   const luck = Float32Array.from({ length: count * 3 }, (_, i) => chance(i));
 
   /**
    * `gather` goes from 0 (spread over the page) to 1 (the portrait). `fall` goes from 0 to 1 as the greeting scrolls away.
+   * `share` is how much has gone into the mug: those beans are drawn there, so they are left out here.
    * The answer is true while beans are still moving because of the pointer.
    */
-  function place(view: View, gather: number, fall: number, pointer?: Pointer) {
-    const { left, top, scale, width } = view, drop = view.height * 0.71, near = PUSH * Math.max(scale, 0.7), under = underneath(gather, fall);
+  function place(view: View, gather: number, fall: number, pointer?: Pointer, share = 0) {
+    const { left, top, scale, width } = view, drop = view.height * 0.71, near = PUSH * Math.max(scale, 0.7), under = underneath(gather, fall || share);
     let moving = false;
     for (let i = 0; i < count; i++) {
       const at = i * 4, x = list[at]! / 10, y = list[at + 1]! / 10, a = luck[i * 3]!, b = luck[i * 3 + 1]!, c = luck[i * 3 + 2]!;
@@ -66,7 +73,7 @@ export function createBeans(list: number[]) {
       spots[at] = toX;
       spots[at + 1] = toY;
       spots[at + 2] = SIZE * scale * (1 + away * 1.5 * b + Math.min(down, 1) * 0.8 * a);
-      spots[at + 3] = solid;
+      spots[at + 3] = start[i]! < share ? 0 : solid;
     }
     return moving;
   }

@@ -2,7 +2,11 @@
 
 // The home page. The names here are shared with src/mug/journey.ts, which finds the parts it scrolls past by them.
 // `still` on the body: there is no script, or the mug cannot be drawn. `no-3d`: only the second one.
-$band: 38svh; // phones: the height of the mug's band under the menu
+
+// The phone layout. The same words are in src/mug/journey.ts. A phone on its side is not in it: it gets the wide layout, with smaller text.
+@mixin narrow {
+  @media (max-width: 35rem), (max-width: 48rem) and (max-aspect-ratio: 4/3) { @content; }
+}
 
 .hero {
   position: relative; z-index: 2; min-height: $screen; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; padding-block: 1rem;
@@ -20,13 +24,12 @@ $band: 38svh; // phones: the height of the mug's band under the menu
   .whole { display: none; }
   .under { opacity: 0; }
 }
-.beans { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 100vw; height: 190%; pointer-events: none; }
+.beans { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 100vw; height: 190%; pointer-events: none; canvas { width: 100%; height: 100%; } }
 @mixin still-portrait {
   .whole { display: block; }
   .under, + .beans { display: none; }
 }
 .still .portrait, .portrait[data-still] { @include still-portrait; }
-@media (prefers-reduced-motion: reduce) { .portrait { @include still-portrait; } }
 
 // The mug has its own layer behind the text, as wide as the screen.
 .home { overflow-x: clip; }
@@ -36,6 +39,10 @@ $band: 38svh; // phones: the height of the mug's band under the menu
   pointer-events: none;
   canvas { position: sticky; top: var(--bar); display: block; width: 100%; height: $screen; opacity: 0; transition: opacity 0.7s; }
   &[data-ready] canvas { opacity: 1; }
+}
+// On touch screens the browser's own bars slide away and show a strip below the mug's picture. The light on the ground fades out before it, so no edge shows.
+@media (hover: none) {
+  body:not(.still) .stage::after { content: ""; position: sticky; top: calc(100svh - 5rem); display: block; height: 5rem; margin-top: -5rem; background: linear-gradient(transparent, var(--bg)); }
 }
 // Only a slow connection ever sees this.
 .warming { position: fixed; bottom: 1.25rem; left: 50%; translate: -50% 0; z-index: 2; padding: 0.4rem 1rem; border-radius: $round; background: var(--box); color: var(--soft); font-size: $small; white-space: nowrap; animation: warming 0.4s 1.5s both; }
@@ -101,43 +108,76 @@ $band: 38svh; // phones: the height of the mug's band under the menu
 }
 .no-3d .stage, .still .warming { display: none; }
 
-@include phone {
-  html:has(.journey) { scroll-padding-top: calc(var(--bar) + $band); }
-  .story section { padding-block: 3rem; }
-  .journey { display: block; }
-  .stage {
-    position: sticky; top: var(--bar); z-index: 1; height: $band; background: var(--bg); border-bottom: 1px solid transparent;
-    canvas { position: static; } // taller than its band, so the beans can fall down the whole screen
-  }
-  .still .stage canvas { height: 100%; }
+@include narrow {
+  .story section { padding-block: 0; }
+  .journey { margin-top: calc(var(--bar) - 100svh - var(--hold, 0px)); }
+  // The greeting is held in place for a while: the text fades, the mug lands under the portrait, and the beans pour into it.
+  body:not(.still) .home { --hold: 70svh; }
   .hero {
-    align-content: end; justify-items: center; text-align: center; padding-block: 0 2rem;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding-block: 0;
+    min-height: calc(#{$screen} + var(--hold, 0px));
+    &::after { content: ""; flex: none; height: calc(2rem + var(--hold, 0px)); }
     h1 { font-size: clamp(1.75rem, 9.2vw, 2.75rem); max-width: 18ch; }
   }
-  .portrait { position: relative; inset: auto; translate: none; height: clamp(6rem, 100svh - 24rem, 28rem); margin-bottom: 0.5rem; }
+  .beans { height: 100%; canvas { position: sticky; top: var(--bar); display: block; height: $screen; } }
+  .portrait { flex: none; position: sticky; inset: auto; top: calc(var(--bar) + 0.25rem); translate: none; height: clamp(6rem, 100svh - 24rem, 28rem); margin-bottom: 0.5rem; }
   .actions { justify-content: center; }
   .left, .right, #contact { width: auto; }
-  .rise { height: 114svh; }
-  #about, #projects, #jobs { padding-bottom: 3rem; }
-  .beat {
-    height: 70svh;
-    h2 { top: calc(6rem + $band); }
-  }
-  #projects > * + *, #jobs > * + * { margin-top: 3.5rem; }
-  #skills { height: auto; }
-  .around, .still .around { position: static; height: auto; display: block; padding-block: 0; }
+  #about, #projects, #jobs { padding-bottom: 0; > * + * { margin-top: 0; } }
   .around h2 { text-align: left; }
-  .skill { padding-top: 3.5rem; }
-  #contact { min-height: calc(62svh - var(--bar)); }
+  .still { .around { display: block; } .skill { padding-top: 3rem; } #about > *, .project, .job { padding-block: 1.75rem; } }
+  // One screen: the mug stays where it landed, and the text scrolls over it. A soft shade behind each text keeps it easy to read.
+  body:not(.still) {
+    .rise { height: 98svh; }
+    .beat { height: 65svh; margin-bottom: 0; padding-bottom: 2.25rem; h2 { top: calc(var(--bar) + 12svh); } .right { max-width: 11ch; text-align: right; } } // clear of the milk
+    #experience .beat { height: 52svh; }
+    #about, #projects, #jobs { padding-bottom: 9svh; }
+    #about > * + *, #jobs > * + * { margin-top: 2.75rem; }
+    #projects > * + * { margin-top: 3.5rem; }
+    .project { img { max-height: max(10rem, 36vw); object-fit: cover; margin-bottom: 0.75rem; } h3 { font-size: 1.5rem; } }
+    #about > *, .project, .job, .skill, #contact {
+      position: relative; isolation: isolate;
+      &::before { content: ""; position: absolute; z-index: -1; inset: -2.25rem -50vw; background: linear-gradient(transparent, var(--shade) 2.75rem, var(--shade) calc(100% - 2.75rem), transparent); --shade: color-mix(in srgb, var(--bg) 74%, transparent); }
+    }
+    #skills { height: 140svh; }
+    .around { position: sticky; height: $screen; display: grid; grid-template: auto / minmax(0, 1fr); align-content: start; row-gap: 0.875rem; padding-block: 1.25rem 0; h2 { margin: 0; } }
+    .skill { padding-top: 0; h3 { font-size: 1.25rem; margin-bottom: 0.125rem; } p { font-size: 1rem; line-height: 1.4; } }
+    #contact { min-height: $screen; align-content: start; margin-top: -20svh; padding-top: 5svh; &::before { inset-block: 0 auto; height: 20rem; } }
+  }
 }
 
 // Small phones: everything in the greeting is a little tighter, so the buttons can be seen without scrolling.
-@media (max-width: 48rem) and (max-height: 43rem) {
-  .hero {
-    padding-bottom: 1rem;
-    p { font-size: 1.0625rem; margin-top: 0.75rem; }
+@include narrow {
+  @media (max-height: 43rem) {
+    .hero {
+      p { font-size: 1.0625rem; margin-top: 0.75rem; }
+    }
+    .portrait { height: clamp(6rem, 100svh - 21.5rem, 28rem); }
+    .actions { gap: 0.5rem; margin-top: 1.25rem; }
+    .actions .button { padding-inline: 0.9rem; }
+    body:not(.still) #contact { margin-top: 0; padding-top: 1rem; &::before { height: 16rem; } .mail { margin-block: 1rem 0.75rem; } .links { margin-top: 0.75rem; } }
   }
-  .portrait { height: clamp(6rem, 100svh - 21.5rem, 28rem); }
-  .actions { gap: 0.5rem; margin-top: 1.25rem; }
-  .actions .button { padding-inline: 0.9rem; }
+}
+
+// A phone on its side: the wide layout with smaller text, so more of it fits beside the mug.
+@media (min-width: 35.01rem) and (max-height: 30rem) and (min-aspect-ratio: 401/300) {
+  .hero {
+    h1 { font-size: 2rem; }
+    p { font-size: 1.0625rem; max-width: 48vw; margin-top: 1rem; }
+  }
+  .actions { margin-top: 1.25rem; .button:not(.main, :hover) { background: var(--bg); } } // the mug lands behind them
+  .left, .right { width: 32%; }
+  .story p { font-size: 1rem; line-height: 1.45; }
+  .story h2 { font-size: 1.75rem; }
+  #about p { font-size: 1.1875rem; }
+  .project {
+    h3 { font-size: 1.375rem; }
+    img { margin-bottom: 0.75rem; }
+    .note { font-size: $small; }
+  }
+  .around { column-gap: 36%; row-gap: 0.5rem; padding-block: 0.5rem 0; }
+  .skill h3 { font-size: 1.25rem; margin-bottom: 0.25rem; }
+  #contact { width: 50%; }
+  .mail { font-size: 1.125rem; margin-block: 1rem 0.75rem; }
+  #contact .links { margin-top: 0.75rem; }
 }

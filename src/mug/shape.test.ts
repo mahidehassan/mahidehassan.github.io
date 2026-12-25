@@ -8,8 +8,8 @@ const degrees = (n: number) => (n * Math.PI) / 180;
 
 test("the state has every value the approved wireframe animates", () => {
   assert.deepEqual(Object.keys(startState()).sort(), [
-    "beans", "cocoa", "coffeeHead", "coffeeTail", "flip", "foam", "hop", "lap", "lean", "level", "milkHead", "milkTail",
-    "mix", "ring", "sky", "spin", "steam", "tilt", "toward", "view", "white", "x",
+    "beans", "cocoa", "fall", "flip", "foam", "hop", "lap", "lean", "level", "milkHead", "milkTail",
+    "mix", "ring", "sky", "spin", "steam", "tilt", "toward", "view", "waterHead", "waterTail", "white", "x",
   ]);
 });
 

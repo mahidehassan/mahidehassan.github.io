@@ -9,6 +9,7 @@ It tells one small story. A mug falls from the sky and becomes a cappuccino whil
 - **Next.js and TypeScript**, exported as static files for GitHub Pages.
 - **Three.js** draws the mug. Its shape, the drink, the foam and the light are all made in code, with no model files.
 - **GSAP ScrollTrigger** connects the scroll to the mug, forwards and backwards.
+- **Lenis** makes the page glide after the mouse wheel and the keys.
 - **SCSS**. The colours are in `src/app/globals.scss`, and the shared sizes and mixins are in `src/styles/_shared.scss`.
 
 The text comes first and the 3D loads after it. Without WebGL, without scripts or with animations turned off, every word and link is still there.

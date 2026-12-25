@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Marcellus } from "next/font/google";
+import { Glide } from "@/components/Glide";
 import { site } from "@/content/site";
 import "./globals.scss";
 
@@ -38,7 +39,6 @@ const person = {
 
 // The page starts still, so it also reads well without scripts. This runs before the first picture, so nothing jumps.
 // Mahide chose to show motion to everyone, so the reduced motion setting on a device is not followed.
-// The bean portrait is the one exception: it is a still picture there.
 const allowMotion = `document.body.classList.remove("still")`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -46,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${text.variable} ${headings.variable}`} data-scroll-behavior="smooth">
       <body className="still" suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: allowMotion }} />
+        <Glide />
         <a className="skip" href="#main">Skip to content</a>
         {children}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />

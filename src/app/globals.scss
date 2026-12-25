@@ -2,7 +2,7 @@
 
 // Dark only. The colours come from the 3D scene: a near-black room, foam white text, and one accent, the warm light on the mug.
 // Shapes: panels 1rem, controls inside panels 0.625rem, buttons fully round.
-// Layers: mug 1 (phones), greeting 2, header 3, skip link 4.
+// Layers: greeting 2, header 3, skip link 4.
 :root {
   color-scheme: dark;
   --bg: #141312;
@@ -61,19 +61,38 @@ a {
   &:focus-visible { border-radius: $round; }
 }
 
+// The menu floats over the page: the name, the links in a pill, and Contact. Its links are 2.75rem high, so they are easy to tap.
+// What scrolls by fades out just below it. The mug's picture starts there too, so nothing is cut off with a hard edge.
 .header {
-  position: sticky; top: 0; z-index: 3; background: var(--bg); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 3; height: var(--bar); pointer-events: none;
+  &::before { content: ""; position: absolute; inset: 0 0 -1.25rem; background: linear-gradient(var(--bg) var(--bar), transparent); }
 
-  .wrap { display: flex; justify-content: space-between; align-items: center; min-height: var(--bar); gap: 1rem; }
-  .name { font-weight: 600; text-decoration: none; white-space: nowrap; padding-block: 0.5rem; }
-  nav {
-    display: flex; gap: 1.5rem;
-    a {
-      text-decoration: none; color: var(--soft); padding-block: 0.5rem; border-bottom: 2px solid transparent; transition: color 0.2s;
-      &:hover { color: var(--text); }
-      &[aria-current="true"] { color: var(--text); border-color: var(--text); }
-    }
+  .wrap { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 100%; }
+  a { pointer-events: auto; text-decoration: none; white-space: nowrap; }
+  .name { justify-self: start; font-weight: 600; padding-block: 0.5rem; }
+  nav { grid-column: 2 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+  .pill a, .talk {
+    display: grid; place-items: center; min-height: 2.75rem; padding-inline: 1.125rem; border-radius: $round; color: var(--soft); transition: color 0.25s, background-color 0.25s;
+    &:hover { color: var(--text); }
+    &:focus-visible { outline-offset: 2px; border-radius: $round; }
   }
+  .pill {
+    position: relative; inset: auto; display: flex; width: auto; margin: 0; padding: 0.25rem; border: 0; border-radius: $round; overflow: visible; // most of this undoes what browsers give a popover
+    background: var(--box); box-shadow: inset 0 0 0 1px rgb(255 240 225 / 0.12), 0 0.75rem 2rem rgb(0 0 0 / 0.35);
+    &::before {
+      content: ""; position: absolute; inset: 0 auto auto 0; width: var(--w, 0); height: var(--h, 0); translate: var(--x, 0) var(--y, 0); border-radius: $round; background: var(--text); opacity: 0;
+      transition: translate 0.45s cubic-bezier(0.3, 1.2, 0.4, 1), width 0.45s cubic-bezier(0.3, 1.2, 0.4, 1), opacity 0.25s;
+    }
+    &[data-marked]::before { opacity: 1; }
+    a { position: relative; }
+    a[aria-current] { color: var(--bg); }
+  }
+  .talk {
+    grid-column: 2; justify-self: end; color: var(--text); border: 1px solid var(--text);
+    &:hover { background: var(--raised); }
+    &[aria-current] { background: var(--text); color: var(--bg); }
+  }
+  .short, .bars { display: none; }
 }
 
 .links {
@@ -85,7 +104,35 @@ a {
 
 @include phone {
   .full { display: none; }
-  .header nav { gap: 0.875rem; font-size: $small; }
+  .header .short { display: inline; }
+  .header .pill a, .header .talk { padding-inline: 1rem; font-size: $small; }
+}
+
+// On phones: the name, Contact and three bars. The bars open the links in a panel, which the browser puts above the page and closes on a tap outside it.
+@media (max-width: 35rem) { // the same words are in src/components/Nav.tsx
+  .header {
+    .wrap, nav { display: flex; justify-content: space-between; gap: 0.25rem; }
+    .talk { background: var(--text); color: var(--bg); font-weight: 500; &:hover { background: #fff; color: var(--bg); } }
+    .bars {
+      display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -0.5625rem; pointer-events: auto;
+      svg { width: 1.625rem; fill: var(--text); overflow: visible; }
+      rect { transform-box: fill-box; transform-origin: center; transition: transform 0.3s, opacity 0.3s; }
+      rect:nth-child(2) { opacity: 0.45; }
+    }
+    .pill {
+      position: fixed; inset: calc(var(--bar) + 0.25rem) 1.25rem auto auto; display: grid; min-width: 13rem; padding: 0.5rem; border-radius: 1.5rem;
+      visibility: hidden; opacity: 0; translate: 0 -0.5rem; transition: opacity 0.2s, translate 0.2s, visibility 0.2s;
+      a { justify-items: start; min-height: 3.25rem; padding-inline: 1.25rem; font-size: 1.1875rem; color: var(--text); }
+      &:popover-open { visibility: visible; opacity: 1; translate: 0 0; }
+    }
+    // Open: the bars turn into a cross.
+    .pill:popover-open ~ .bars {
+      rect:nth-child(1) { transform: translateY(50px) rotate(45deg); }
+      rect:nth-child(2) { transform: translateX(-10px) scaleX(0); opacity: 0; }
+      rect:nth-child(3) { transform: translateY(-50px) rotate(-45deg); }
+    }
+  }
 }
 
 html { scroll-behavior: smooth; }
+html.lenis { scroll-behavior: auto; } // src/components/Glide.tsx moves the page itself

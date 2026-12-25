@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { createBeans, fade, underneath, WIDE } from "./beans.ts";
+import { createBeans, fade, leaves, TRIP, underneath, WIDE } from "./beans.ts";
 
 const list = JSON.parse(readFileSync(new URL("../../public/portrait/beans.json", import.meta.url), "utf8")) as number[];
 const view = { left: 700, top: 70, scale: 1.2, width: 1440, height: 1590 };
@@ -63,4 +63,26 @@ test("beans make room for the pointer, then come home and rest", () => {
   for (let i = 0; i < 300 && moving; i++) moving = beans.place(view, 1, 0);
   assert.equal(moving, false);
   close(bean(beans, 0)[0], view.left + 300, 1);
+});
+
+test("a bean that has left for the mug is not drawn here, and the others stay where they are", () => {
+  const beans = createBeans(list);
+  for (const share of [0, 0.3, 0.6, 1]) {
+    beans.place(view, 1, 0, undefined, share);
+    for (let i = 0; i < beans.count; i++) {
+      const [x, y, , solid] = bean(beans, i), low = list[i * 4 + 1]! / 10;
+      close(y, view.top + low * view.scale, 0.01);
+      close(x, view.left + (list[i * 4]! / 10) * view.scale, 0.01);
+      if (leaves(low, i) < share) assert.equal(solid, 0);
+      else if (low < 380) assert.ok(solid > 0.6);
+    }
+  }
+});
+
+test("the shirt leaves before the face, and every bean arrives before the pour ends", () => {
+  assert.ok(leaves(590, 1) < leaves(200, 1));
+  for (let i = 0; i < list.length / 4; i++) {
+    const start = leaves(list[i * 4 + 1]! / 10, i);
+    assert.ok(start >= 0 && start + TRIP <= 1);
+  }
 });

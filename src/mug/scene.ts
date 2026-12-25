@@ -4,9 +4,11 @@ import {
   PlaneGeometry, PMREMGenerator, Quaternion, RingGeometry, Scene, SRGBColorSpace, Texture, Vector3, WebGLRenderer, type Material, type Object3D,
 } from "three";
 import { beanGeometry, bodyGeometry, cocoaTexture, handleGeometry, pourGeometry, topGeometry } from "./models.ts";
-import { BEANS, END, FALL, FLOOR, foamAt, FULL, grains, HEAP, insideAt, levelEdge, MIDDLE, mix, type Point3 } from "./shape.ts";
+import { WIDE } from "../portrait/beans.ts";
+import { BEANS, clamp, END, FALL, FLOOR, foamAt, FULL, grains, HEAP, insideAt, levelEdge, MIDDLE, mix, TALL, type Point3 } from "./shape.ts";
+import { createSpill } from "./spill.ts";
 import { startState, type MugState } from "./state.ts";
-import { drinkMaterial, groundFade, steamMaterial } from "./surface.ts";
+import { drinkMaterial, groundFade, steamMaterial, waterMaterial } from "./surface.ts";
 
 const LENS = 22; // a long lens, so the mug keeps its shape at the side of the screen
 const STEPS = 96;
@@ -52,6 +54,9 @@ function free(object: Object3D) {
   mesh.geometry?.dispose();
   for (const material of [mesh.material].flat() as (Material | undefined)[]) material?.dispose();
 }
+
+/** The portrait's place, in pixels from the corner of the canvas. */
+type Sheet = { left: number; top: number; width: number };
 
 /** Builds the scene once and calls `onReady` when it can draw, and again if the browser had to reload it. `draw()` makes one picture from the state. Throws when the browser has no WebGL. */
 export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
@@ -111,7 +116,7 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
       return head >= 1 && tail < 1;
     };
   };
-  const pourCoffee = pour(1, 0.7, new MeshPhysicalMaterial({ color: "#4f301c", roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08 }));
+  const pourWater = pour(1, 0.6, waterMaterial());
   const pourMilk = pour(-1, 1.2, new MeshPhysicalMaterial({ color: "#f4ebdf", roughness: 0.32, clearcoat: 0.5, clearcoatRoughness: 0.2 }));
 
   const dust = grains(160), powder = new InstancedMesh(new IcosahedronGeometry(0.0085, 0), new MeshStandardMaterial({ color: "#8a5028", roughness: 1 }), dust.length);
@@ -144,32 +149,33 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
   const ring = flat(new RingGeometry(0.985, 1, 96), wave, 0.008);
   [ground, contact, ring].forEach((mesh, i) => { mesh.renderOrder = i - 3; });
 
-  const place = new Matrix4(), spot = new Vector3(), turn = new Quaternion(), size = new Vector3(), across = new Vector3(), upward = new Vector3();
+  const place = new Matrix4(), spot = new Vector3(), turn = new Quaternion(), size = new Vector3(), across = new Vector3(), upward = new Vector3(), home3 = new Vector3();
   const radians = MathUtils.DEG2RAD;
   let width = 0, height = 0, ready = false, sharpness = 1;
 
-  /** `band` is the height the mug lives in, when that is less than the whole canvas (phones). */
-  function draw(s: MugState, band?: number) {
-    const W = canvas.clientWidth, deep = canvas.clientHeight, H = band ?? deep;
-    if (!ready || !W || !deep) return;
-    if (W !== width || deep !== height) {
+  /** `sheet` is where the portrait is on the canvas. `narrow` is the phone layout: the mug stands lower, and the text passes over it. */
+  function draw(s: MugState, sheet: Sheet, narrow: boolean) {
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    if (!ready || !W || !H) return;
+    if (W !== width || H !== height) {
       renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75) * sharpness);
-      renderer.setSize(W, deep, false);
+      renderer.setSize(W, H, false);
       width = W;
-      height = deep;
+      height = H;
     }
 
     // Framing. One `unit` of the room is this many pixels at the mug.
-    const unit = W < 768 ? Math.min(H * 0.27, W * 0.3) : Math.min(H * 0.245, W * 0.165);
-    const cx = W * (0.5 + s.x), home = H * 0.57;
-    const distance = deep / (2 * unit * Math.tan((LENS / 2) * radians));
+    const unit = narrow ? Math.min(H * 0.135, W * 0.3) : Math.min(H * 0.245, W * 0.165);
+    const aside = narrow ? Math.min(1, s.sky * 1.6) * 0.62 : 0; // on phones it falls past the portrait, not over it
+    const cx = W * (0.5 + s.x + aside), home = H * (narrow ? 0.71 : 0.57);
+    const distance = H / (2 * unit * Math.tan((LENS / 2) * radians));
     camera.position.set(0, Math.sin(s.view) * distance, Math.cos(s.view) * distance);
     camera.lookAt(0, 0, 0);
-    camera.aspect = W / deep;
+    camera.aspect = W / H;
     camera.near = distance * 0.3;
     camera.far = distance * 2;
     // Slides the picture instead of the camera, so the mug keeps its shape on either side.
-    camera.setViewOffset(W, deep, W / 2 - cx, deep / 2 - home, W, deep);
+    camera.setViewOffset(W, H, W / 2 - cx, H / 2 - home, W, H);
 
     // The mug
     const pose = { roll: -(s.tilt + s.lean) * radians, nod: (s.toward + s.flip) * radians }, turned = (s.spin + s.lap) * Math.PI * 2;
@@ -185,12 +191,23 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
     // The ground
     const near = 1 - Math.min(1, s.sky * 1.3 + s.hop * 0.8);
     ground.visible = contact.visible = near > 0;
-    ground.scale.setScalar(band === undefined ? 1 : 0.72);
+    ground.scale.setScalar(narrow ? 0.8 : 1);
     lit.opacity = 0.9 * near;
     dark.opacity = 0.95 * near ** 2;
     ring.visible = s.ring > 0 && s.ring < 1;
     ring.scale.setScalar(0.75 + s.ring * 1.3);
     wave.opacity = 0.5 * (1 - s.ring) ** 1.5;
+
+    // The portrait pours into the mug
+    camera.updateMatrixWorld();
+    across.setFromMatrixColumn(camera.matrixWorld, 0);
+    upward.setFromMatrixColumn(camera.matrixWorld, 1);
+    const brew = clamp((s.level - 0.42) / 0.3), scale = sheet.width / WIDE / unit;
+    spill?.(s.fall, brew, {
+      scale,
+      mouth: TALL - MIDDLE + 0.3,
+      home: (x, y) => home3.set(0, 0, 0).addScaledVector(across, (sheet.left - cx) / unit + x * scale).addScaledVector(upward, (home - sheet.top) / unit - y * scale),
+    });
 
     // The drink
     const face = turned - END * Math.PI * 2, pile = HEAP * s.foam ** 2; // it spreads first and piles up after
@@ -200,17 +217,18 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
       surface.position.set(...centre);
       top.level(reach, pile, face);
     }
-    const flow = s.level + s.coffeeTail + s.milkTail;
-    const coffeeLands = pourCoffee(s.coffeeHead, s.coffeeTail, centre, high, flow), milkLands = pourMilk(s.milkHead, s.milkTail, centre, high, flow);
+    const flow = s.level + s.waterTail + s.milkTail;
+    const waterLands = pourWater(s.waterHead, s.waterTail, centre, high, flow), milkLands = pourMilk(s.milkHead, s.milkTail, centre, high, flow);
     const u = uniforms;
     u.uLand.value.set(s.milkHead > 0 ? -0.05 : 0.05, 0.05);
+    u.uBrew.value = brew;
     u.uMix.value = s.mix;
     u.uWhite.value = s.white;
     u.uFoamed.value = s.foam;
     u.uPile.value = pile;
     u.uCocoa.value = s.cocoa;
     u.uFace.value = face;
-    u.uRipple.value = coffeeLands || milkLands ? 1 : 0;
+    u.uRipple.value = waterLands || milkLands ? 1 : 0;
     u.uFlow.value = flow;
 
     powder.visible = s.cocoa > 0 && s.cocoa < 4;
@@ -227,12 +245,9 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
     // Beans hang in front of us like a picture, so they are placed by their position on the screen.
     beans.visible = s.beans < 1;
     if (beans.visible) {
-      camera.updateMatrixWorld();
-      across.setFromMatrixColumn(camera.matrixWorld, 0);
-      upward.setFromMatrixColumn(camera.matrixWorld, 1);
       BEANS.forEach(([big, angle, wide, phone], i) => {
-        const [over, down] = band === undefined ? wide : phone;
-        const x = W * over, y = (down + s.beans * 1.3 * (0.75 + big * 0.35)) * deep;
+        const [over, down] = narrow ? phone : wide;
+        const x = W * over, y = (down + s.beans * 1.3 * (0.75 + big * 0.35)) * H;
         spot.set(0, 0, 0).addScaledVector(across, (x - cx) / unit).addScaledVector(upward, (home - y) / unit);
         turn.setFromEuler(new Euler(Math.sin(angle * 3) * 0.7 + s.beans * 5, Math.cos(angle * 2) * 0.6 + s.beans * (i % 2 ? 3 : -4), angle + s.beans * (i % 2 ? 4 : -3)));
         beans.setMatrixAt(i, place.compose(spot, turn, size.setScalar(big)));
@@ -243,18 +258,11 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
     steam.visible = s.steam > 0.01;
     if (steam.visible) {
       steam.quaternion.copy(camera.quaternion);
-      upward.setFromMatrixColumn(camera.matrixWorld, 1);
       steam.position.set(0, FULL - MIDDLE + HEAP + 0.1 + lift, 0).addScaledVector(upward, 0.85);
       steam.material.uniforms.uAmount!.value = s.steam;
       steam.material.uniforms.uRise!.value = s.steam * 1.3 + s.lap;
     }
 
-    // On phones the text scrolls below the band, so nothing may be drawn over it once the beans have gone.
-    const cut = band !== undefined && s.beans >= 1;
-    renderer.setScissorTest(false);
-    renderer.clear();
-    renderer.setScissorTest(cut);
-    if (cut) renderer.setScissor(0, deep - H, W, H);
     renderer.render(scene, camera);
   }
 
@@ -274,11 +282,13 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
   canvas.addEventListener("webglcontextrestored", restore);
 
   // Prepare every part before it is needed. Otherwise the page stops for a moment the first time each one appears.
-  let gone = false;
-  renderer.compileAsync(scene, camera).catch(() => {}).then(() => {
+  let gone = false, spill: ReturnType<typeof createSpill> | undefined;
+  fetch("/portrait/beans.json").then((file) => file.json()).then((list: number[]) => {
+    if (!gone) spill = createSpill(scene, tilting, list);
+  }).catch(() => {}).then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => {
     if (gone) return;
     ready = true;
-    draw({ ...startState(), sky: 0, beans: 0.5, level: 1, coffeeHead: 1, milkHead: 1, white: 0.3, foam: 0.5, cocoa: 0.5, steam: 0.5, ring: 0.5 });
+    draw({ ...startState(), sky: 0, beans: 0.5, fall: 0.6, level: 0.6, waterHead: 1, milkHead: 1, white: 0.3, foam: 0.5, cocoa: 0.5, steam: 0.5, ring: 0.5 }, { left: 0, top: 0, width: WIDE }, false);
     onReady();
   });
 
@@ -293,5 +303,8 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
     renderer.dispose();
   }
 
-  return { draw, sharpen, dispose, renderer };
+  /** False when the portrait's beans could not be loaded. */
+  const pours = () => ready && !!spill;
+
+  return { draw, sharpen, dispose, pours, renderer };
 }
