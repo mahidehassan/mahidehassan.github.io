@@ -2,19 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import { moves, useMotion } from "@/lib/motion";
+import { wanted } from "@/lib/wanted";
 
 /** The 3D mug. It loads after the text, and the page works without it. Without motion it is one picture: the finished cappuccino at the end of the page. */
 export function Mug() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
+  const [state, setState] = useState<"waiting" | "loading" | "ready" | "missing">("waiting");
   const motion = useMotion(), moving = motion && moves(motion);
 
   useEffect(() => {
     if (moving === undefined) return;
-    setState("loading"); // after a change, until the first new picture
     const run = new AbortController();
     import("@/mug/journey").then(async ({ startJourney }) => {
+      await wanted(run.signal);
       run.signal.throwIfAborted();
+      setState("loading"); // until the first picture
       await startJourney(canvas.current!, run.signal, moving);
       setState("ready");
     }).catch((error: unknown) => {
