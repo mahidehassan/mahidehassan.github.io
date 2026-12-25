@@ -1,10 +1,11 @@
 import { CopyEmail } from "@/components/CopyEmail";
 import { Header } from "@/components/Header";
 import { Links } from "@/components/Links";
+import { MotionInvite, MotionSwitch } from "@/components/Motion";
 import { Mug } from "@/components/Mug";
-import { Picture } from "@/components/Picture";
+import { Picture, sources } from "@/components/Picture";
 import { Portrait } from "@/components/Portrait";
-import { history, skills, work } from "@/content/home";
+import { history, portrait, portraitSizes, skills, work } from "@/content/home";
 import { site } from "@/content/site";
 import "./home.scss";
 
@@ -20,14 +21,19 @@ const about = [
   "I check my work with the people who use it. After one launch, I went to the shops and asked the staff.",
 ];
 
+// On the still page the portrait is the largest thing on screen, so it is asked for at once. The moving page never needs this picture.
+const askForPortrait = `if (document.body.classList.contains("still")) document.head.append(Object.assign(document.createElement("link"), ${JSON.stringify({ rel: "preload", as: "image", fetchPriority: "high", imageSrcset: sources(portrait), imageSizes: portraitSizes })}))`;
+
 export default function Home() {
   return (
     <>
+      <script dangerouslySetInnerHTML={{ __html: askForPortrait }} />
       <Header />
+      <MotionInvite />
       <main id="main" className="home">
         <div className="hero wrap">
           <Portrait />
-          <h1>Hey, I’m Mahide, and I love cappuccino.</h1>
+          <h1>Hey, I’m Mahide, and I love cappuccin<span className="bean">o</span>.</h1>
           <p>So let’s make a cappuccino, shall we? On the way, I’ll show you my work as a UI/UX engineer.</p>
           <div className="actions">
             <a className="button main" href="#projects">See my work</a>
@@ -92,6 +98,7 @@ export default function Home() {
               <a className="mail" href={`mailto:${site.email}`}>{site.email}</a>
               <CopyEmail email={site.email} />
               <Links />
+              <MotionSwitch />
             </section>
           </div>
         </div>

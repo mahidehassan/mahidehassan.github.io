@@ -38,8 +38,14 @@ const person = {
 };
 
 // The page starts still, so it also reads well without scripts. This runs before the first picture, so nothing jumps.
-// Mahide chose to show motion to everyone, so the reduced motion setting on a device is not followed.
-const allowMotion = `document.body.classList.remove("still")`;
+// It stays still on devices that ask for less motion, until the visitor switches motion on. The same words are in src/lib/motion.ts.
+const allowMotion = `{
+  let choice;
+  try { choice = localStorage.motion } catch {}
+  const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches ? "free" : choice === "on" || choice === "off" ? choice : "ask";
+  document.body.dataset.motion = motion;
+  if (motion === "free" || motion === "on") document.body.classList.remove("still");
+}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

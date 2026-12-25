@@ -7,7 +7,6 @@ export const startState = () => ({
   flip: -330, // tumbling, in degrees
   hop: 0,
   ring: 0, // the wave on the ground when it lands
-  beans: 0, // 0 is around the greeting, 1 is gone
   fall: 0, // how much of the bean portrait has left for the mug
   // Where the mug is and how it stands
   view: 0.47, // how far the camera looks down, in radians

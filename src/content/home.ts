@@ -2,6 +2,7 @@ import { figures, type Figure } from "./cases";
 
 type Card = { title: string; role: string; figure: Figure; text?: string; note?: string; link?: { label: string; href: string } };
 
+export const portraitSizes = "(max-width: 48rem) 60vw, 40vw";
 export const portrait = { src: "mahide-beans", widths: [500, 1000], width: 1000, height: 1200, alt: "Mahide, smiling, in a white shirt. The portrait is made of coffee beans." };
 
 const concept = "Picture: my 2026 redesign concept";

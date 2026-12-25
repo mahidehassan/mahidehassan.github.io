@@ -2,14 +2,16 @@ import type { Figure } from "@/content/cases";
 
 type Props = { figure: Omit<Figure, "caption">; sizes: string; eager?: boolean; className?: string };
 
+const file = (src: string, width: number) => `/images/${src}-${width}.webp`;
+export const sources = ({ src, widths }: Pick<Figure, "src" | "widths">) => widths.map((width) => `${file(src, width)} ${width}w`).join(", ");
+
 /** Static export has no image server, so sizes are generated ahead of time. */
 export function Picture({ figure, sizes, eager, className }: Props) {
-  const url = (width: number) => `/images/${figure.src}-${width}.webp`;
   return (
     <img
       className={className}
-      src={url(figure.widths.at(-1)!)}
-      srcSet={figure.widths.map((width) => `${url(width)} ${width}w`).join(", ")}
+      src={file(figure.src, figure.widths.at(-1)!)}
+      srcSet={sources(figure)}
       sizes={sizes}
       width={figure.width}
       height={figure.height}

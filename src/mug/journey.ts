@@ -16,10 +16,11 @@ const PHONE = "(max-width: 35rem), (max-width: 48rem) and (max-aspect-ratio: 4/3
 /**
  * The scroll journey. It expects the page sections it moves past (.portrait, #coffee, #work, #experience, #skills, #contact),
  * and a `data-mug` on each part that says where the mug should stand.
+ * Without `moving` nothing follows the scroll: it draws the finished cappuccino once.
  * It is done when the mug can be seen. Throws when the browser has no WebGL. `signal` stops everything.
  */
-export async function startJourney(canvas: HTMLCanvasElement, signal: AbortSignal) {
-  const portrait = document.querySelector(".portrait")!;
+export async function startJourney(canvas: HTMLCanvasElement, signal: AbortSignal, moving: boolean) {
+  const portrait = document.querySelector(".portrait")!, header = document.querySelector(".header")!;
   const mug = startState();
   let changed = true, phone = false;
   const redraw = () => { changed = true; };
@@ -38,7 +39,7 @@ export async function startJourney(canvas: HTMLCanvasElement, signal: AbortSigna
     if (last) scene.sharpen(pace(now - last));
     last = now;
     const sheet = portrait.getBoundingClientRect(), from = canvas.getBoundingClientRect();
-    scene.draw(mug, { left: sheet.left - from.left, top: sheet.top - from.top, width: sheet.width }, phone);
+    scene.draw(mug, { left: sheet.left - from.left, top: sheet.top - from.top, width: sheet.width }, phone, header.clientHeight);
     if (scene.pours()) poured.share = mug.fall;
   };
   gsap.ticker.add(paint);
@@ -53,10 +54,9 @@ export async function startJourney(canvas: HTMLCanvasElement, signal: AbortSigna
     Object.assign(mug, startState());
 
     // The recipe. Each whole number is one step. Everything in it falls from the sky.
-    // 0: the beans go first, then the mug tumbles down, lands, hops once and settles.
+    // 0: the mug tumbles down, lands, hops once and settles.
     const make = gsap.timeline({ paused: true, defaults: { ease: "none" }, onUpdate: redraw });
-    make.to(mug, { beans: 1, duration: 0.8 }, 0)
-      .to(mug, { sky: 0, duration: 0.5, ease: "power1.in" }, 0.16)
+    make.to(mug, { sky: 0, duration: 0.5, ease: "power1.in" }, 0.16)
       .to(mug, { flip: 0, duration: 0.5 }, 0.16)
       .fromTo(mug, { tilt: -34 }, { tilt: 7, duration: 0.5, immediateRender: false }, 0.16)
       .to(mug, { ring: 1, duration: 0.3, ease: "power1.out" }, 0.66)
@@ -107,6 +107,14 @@ export async function startJourney(canvas: HTMLCanvasElement, signal: AbortSigna
       const [x, lean] = spots[stop.dataset.mug!]!;
       walk.to(mug, { x, lean }, i);
     });
+
+    if (!moving) {
+      make.progress(1);
+      walk.progress(1);
+      Object.assign(mug, { spin: END, fall: 1 });
+      redraw();
+      return;
+    }
 
     // Scrolling through each trigger plays one step of its timeline, forwards or backwards.
     const drive = (timeline: gsap.core.Timeline, triggers: Trigger[]) => {

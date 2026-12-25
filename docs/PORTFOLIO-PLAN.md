@@ -150,6 +150,7 @@ The first check of the 3D happens in the wireframe page (`C:\HDD\CatVarse\wirefr
   - Done 23 Dec 2026: the crease is visible, also on phones
 - [x] **5.2 Hang eight beans around the hello.** Check: none covers the text at laptop and phone size.
   - Done 23 Dec 2026: clear of the text at 1440, 1024 and 390 wide
+  - Changed 26 Dec 2026: Mahide asked to take these eight beans away. The last letter of "cappuccino" in the headline is a coffee bean instead.
 - [x] **5.3 Drop the beans first.** Check: they leave before the mug arrives.
   - Done 23 Dec 2026: they are falling before the mug appears
 - [x] **5.4 Drop the mug.** It tumbles, lands, hops once and settles. Check: it is fully off screen before any scroll.
@@ -172,6 +173,7 @@ The first check of the 3D happens in the wireframe page (`C:\HDD\CatVarse\wirefr
 - [x] **6.7 Handle animations turned off.** The finished mug sits beside the email. Check: with reduced motion on.
   - Done 23 Dec 2026: the finished mug sits beside the email
   - Changed 24 Dec 2026: Mahide chose to show motion to everyone, so the reduced motion setting on a device is no longer followed. The still page is now only for browsers without scripts or 3D.
+  - Changed 26 Dec 2026: the reduced motion setting is followed again. Those visitors get a calm page with the finished mug beside the email, and a friendly invitation to switch motion on. Their choice is remembered.
 - [x] **6.8 Handle a browser without 3D.** The page keeps all its text and links. Check: with WebGL blocked.
   - Done 23 Dec 2026: with 3D blocked, all text and links stay and there are no page errors
 - [x] **6.9 Handle a lost 3D picture.** Browsers sometimes drop the graphics memory. Check: force it, then see the mug come back.

@@ -1,7 +1,7 @@
 @use "../styles/shared" as *;
 
 // The home page. The names here are shared with src/mug/journey.ts, which finds the parts it scrolls past by them.
-// `still` on the body: there is no script, or the mug cannot be drawn. `no-3d`: only the second one.
+// `still` on the body: the visitor wants less motion, there is no script, or the mug cannot be drawn. `no-3d`: only the last one.
 
 // The phone layout. The same words are in src/mug/journey.ts. A phone on its side is not in it: it gets the wide layout, with smaller text.
 @mixin narrow {
@@ -13,6 +13,8 @@
   h1 { font-size: clamp(2.25rem, 4.7vw, 4.5rem); max-width: 13ch; }
   p { font-size: 1.25rem; max-width: 30rem; margin-top: 1.5rem; }
   h1, p, .actions { position: relative; z-index: 1; } // the beans fly behind the text
+  // The last letter of "cappuccino" is a coffee bean. The letter is still there, for screen readers and for copying.
+  .bean { display: inline-block; width: 0.5em; height: 0.6em; margin-inline: 0.06em -0.01em; vertical-align: -0.05em; overflow: hidden; line-height: 0.6; color: transparent; background: url("/portrait/o.webp") center / contain no-repeat; }
 }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
 
@@ -24,20 +26,20 @@
   .whole { display: none; }
   .under { opacity: 0; }
 }
-.beans { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 100vw; height: 190%; pointer-events: none; canvas { width: 100%; height: 100%; } }
+.beans { position: absolute; top: calc(-1 * var(--bar)); left: 50%; translate: -50% 0; width: 100vw; height: 190%; pointer-events: none; canvas { width: 100%; height: 100%; } }
 @mixin still-portrait {
   .whole { display: block; }
   .under, + .beans { display: none; }
 }
 .still .portrait, .portrait[data-still] { @include still-portrait; }
 
-// The mug has its own layer behind the text, as wide as the screen.
+// The mug has its own layer behind the text, as wide as the screen. It also goes behind the menu, which you can see through.
 .home { overflow-x: clip; }
 .journey { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: calc(var(--bar) - 100svh); } // starts under the greeting, so the mug can fall past it
 .stage, .story { grid-area: 1 / 1; }
 .stage {
-  pointer-events: none;
-  canvas { position: sticky; top: var(--bar); display: block; width: 100%; height: $screen; opacity: 0; transition: opacity 0.7s; }
+  pointer-events: none; margin-top: calc(-1 * var(--bar));
+  canvas { position: sticky; top: 0; display: block; width: 100%; height: 100svh; opacity: 0; transition: opacity 0.7s; }
   &[data-ready] canvas { opacity: 1; }
 }
 // On touch screens the browser's own bars slide away and show a strip below the mug's picture. The light on the ground fades out before it, so no edge shows.
@@ -95,6 +97,18 @@
 #contact { min-height: $screen; display: grid; align-content: center; justify-items: start; width: 44%; }
 .mail { font-size: clamp(1.25rem, 2.4vw, 2rem); margin-block: 2rem 1.25rem; overflow-wrap: anywhere; }
 #contact .links { margin-top: 1.5rem; }
+.motion { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; margin-top: 0.75rem; color: var(--soft); }
+.no-3d :is(.invite, .motion) { display: none; } // there is nothing to switch on
+
+// The invitation to switch motion on. It floats below the menu, and scrolls away with the page.
+.invite {
+  position: absolute; z-index: 3; top: calc(var(--bar) + 0.75rem); left: 50%; translate: -50% 0; display: flex; align-items: center; width: max-content; max-width: calc(100vw - 2rem); padding: 0.625rem 0.5rem 0.625rem 1.5rem; border-radius: 1.75rem;
+  background: var(--box); box-shadow: inset 0 0 0 1px rgb(255 240 225 / 0.12), 0 0.75rem 2rem rgb(0 0 0 / 0.35);
+  p { margin-right: 1rem; font-size: 1rem; line-height: 1.35; }
+  strong { font-weight: 500; }
+  span { color: var(--soft); }
+  .close { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-block: -0.25rem; border-radius: $round; svg { width: 1rem; stroke: var(--soft); stroke-width: 1.6; stroke-linecap: round; } }
+}
 
 // No motion: the text is laid out without the room the moving mug needs.
 .still {
@@ -103,8 +117,15 @@
   .stage canvas, .beat h2, .around { position: static; }
   .rise { display: none; }
   .beat, #skills, .around { height: auto; }
-  .beat { padding-block: 5rem; }
   .around { grid-template: auto / 1fr 1fr; gap: 3rem; }
+  // The text fills the width, because no mug moves beside it.
+  .left, .right { width: auto; margin: 0; }
+  .beat { padding-block: 5rem 0; }
+  #about, #projects, #jobs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4rem 3rem; padding-bottom: 5rem; > * + * { margin-top: 0; } }
+  #about { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .around h2 { text-align: left; margin: 0; }
+  // The last project is alone in its row, so its text goes beside its picture.
+  .project:last-child { grid-column: 1 / -1; display: grid; grid-template: repeat(5, auto) 1fr / subgrid; > * { grid-column: 2; } img { grid-area: 1 / 1 / -1; } }
 }
 .no-3d .stage, .still .warming { display: none; }
 
@@ -119,13 +140,17 @@
     &::after { content: ""; flex: none; height: calc(2rem + var(--hold, 0px)); }
     h1 { font-size: clamp(1.75rem, 9.2vw, 2.75rem); max-width: 18ch; }
   }
-  .beans { height: 100%; canvas { position: sticky; top: var(--bar); display: block; height: $screen; } }
+  .beans { height: calc(100% + var(--bar)); canvas { position: sticky; top: 0; display: block; height: 100svh; } }
   .portrait { flex: none; position: sticky; inset: auto; top: calc(var(--bar) + 0.25rem); translate: none; height: clamp(6rem, 100svh - 24rem, 28rem); margin-bottom: 0.5rem; }
   .actions { justify-content: center; }
   .left, .right, #contact { width: auto; }
   #about, #projects, #jobs { padding-bottom: 0; > * + * { margin-top: 0; } }
   .around h2 { text-align: left; }
-  .still { .around { display: block; } .skill { padding-top: 3rem; } #about > *, .project, .job { padding-block: 1.75rem; } }
+  .still { .around, #about, #projects, #jobs, .project:last-child { display: block; } .skill { padding-top: 3rem; } #about > *, .project, .job { padding-block: 1.75rem; } }
+  .still:not(.no-3d) #contact { align-content: start; padding-top: 3rem; } // the finished mug stands below it
+  // The portrait makes room for the invitation.
+  .invite { padding-left: 1.25rem; p { margin-right: 0.75rem; } span { display: none; } }
+  [data-motion="ask"] .portrait { height: clamp(6rem, 100svh - 28.5rem, 24rem); }
   // One screen: the mug stays where it landed, and the text scrolls over it. A soft shade behind each text keeps it easy to read.
   body:not(.still) {
     .rise { height: 98svh; }
@@ -155,6 +180,7 @@
     .portrait { height: clamp(6rem, 100svh - 21.5rem, 28rem); }
     .actions { gap: 0.5rem; margin-top: 1.25rem; }
     .actions .button { padding-inline: 0.9rem; }
+    .still:not(.no-3d) #contact { min-height: calc(#{$screen} + 9rem); }
     body:not(.still) #contact { margin-top: 0; padding-top: 1rem; &::before { height: 16rem; } .mail { margin-block: 1rem 0.75rem; } .links { margin-top: 0.75rem; } }
   }
 }
@@ -167,6 +193,8 @@
   }
   .actions { margin-top: 1.25rem; .button:not(.main, :hover) { background: var(--bg); } } // the mug lands behind them
   .left, .right { width: 32%; }
+  .invite { top: calc(var(--bar) + 0.25rem); padding-block: 0.25rem; span { display: none; } }
+  [data-motion="ask"] .hero { align-content: end; } // below the invitation
   .story p { font-size: 1rem; line-height: 1.45; }
   .story h2 { font-size: 1.75rem; }
   #about p { font-size: 1.1875rem; }
