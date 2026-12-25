@@ -68,7 +68,7 @@ export function createPainter(canvas: HTMLCanvasElement, list: number[], picture
   gl.bindBuffer(gl.ARRAY_BUFFER, places);
   attribute("spot", 4, gl.FLOAT, false, 0);
 
-  const sheet = Object.assign(document.createElement("canvas"), { width: SIDE, height: picture.naturalHeight }).getContext("2d")!;
+  const sheet = Object.assign(document.createElement("canvas"), { width: SIDE, height: picture.naturalHeight }).getContext("2d", { willReadFrequently: true })!; // reading it back from the graphics card would make the page wait
   sheet.drawImage(picture, 0, 0);
   const pixels = sheet.getImageData(0, 0, SIDE, picture.naturalHeight).data;
   for (let i = 0; i < pixels.length; i += 4) pixels[i] = pixels[i]! * pixels[i + 1]! / 255; // no light where there is no bean, so the edges stay clean

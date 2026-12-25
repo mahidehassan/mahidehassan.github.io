@@ -162,12 +162,20 @@ export function pourGeometry() {
 /** How wide the cocoa picture is on the foam. */
 export const COCOA_WIDE = 1.2;
 
-/** The M in cocoa. Red is how much powder lies there, green is when it lands (0 to 4 shakes). */
+/** The M in cocoa. Red is how much powder lies there, green is when it lands (0 to 4 shakes). It is empty until `sprinkle()` has made it. That is a lot of work, so it calls `rest` often. */
 export function cocoaTexture(size = 512) {
-  const data = new Uint8Array(size * size * 4), powder = new Float32Array(size * size);
+  const data = new Uint8Array(size * size * 4), texture = new DataTexture(data, size, size, RGBAFormat);
+  texture.magFilter = texture.minFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return { texture, sprinkle: (rest: () => Promise<void> | undefined) => sprinkle(texture, data, size, rest) };
+}
+
+async function sprinkle(texture: DataTexture, data: Uint8Array, size: number, rest: () => Promise<void> | undefined) {
+  const powder = new Float32Array(size * size);
   const place = (n: number) => (n / COCOA_WIDE + 0.5) * size;
-  LETTER.forEach(([a, b], shake) => {
+  for (const [shake, [a, b]] of LETTER.entries()) {
     for (let i = 0; i < 14000; i++) {
+      if (i % 500 === 0) await rest();
       const n = shake * 50000 + i * 3, t = chance(n), angle = chance(n + 1) * Math.PI * 2;
       const spread = Math.sqrt(-2 * Math.log(1 - chance(n + 2) * 0.995)) * (i % 6 === 0 ? 0.066 : 0.034);
       const cx = place(mix(a[0], b[0], t) + Math.cos(angle) * spread), cy = place(mix(a[1], b[1], t) + Math.sin(angle) * spread);
@@ -177,22 +185,22 @@ export function cocoaTexture(size = 512) {
         powder[at] = 1 - (1 - powder[at]!) * (1 - hit);
       }
     }
-  });
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const px = ((x + 0.5) / size - 0.5) * COCOA_WIDE, py = ((y + 0.5) / size - 0.5) * COCOA_WIDE;
-    let nearest = Infinity, lands = 0;
-    LETTER.forEach(([a, b], shake) => {
-      const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.min(1, Math.max(0, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy)));
-      const far = Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t);
-      if (far < nearest) { nearest = far; lands = shake + t * 0.35 + 0.55; }
-    });
-    const at = y * size + x;
-    data[at * 4] = powder[at]! * 255;
-    data[at * 4 + 1] = (lands / 4) * 255;
-    data[at * 4 + 3] = 255;
   }
-  const texture = new DataTexture(data, size, size, RGBAFormat);
-  texture.magFilter = texture.minFilter = LinearFilter;
+  for (let y = 0; y < size; y++) {
+    if (y % 16 === 0) await rest();
+    for (let x = 0; x < size; x++) {
+      const px = ((x + 0.5) / size - 0.5) * COCOA_WIDE, py = ((y + 0.5) / size - 0.5) * COCOA_WIDE;
+      let nearest = Infinity, lands = 0;
+      LETTER.forEach(([a, b], shake) => {
+        const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.min(1, Math.max(0, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy)));
+        const far = Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t);
+        if (far < nearest) { nearest = far; lands = shake + t * 0.35 + 0.55; }
+      });
+      const at = y * size + x;
+      data[at * 4] = powder[at]! * 255;
+      data[at * 4 + 1] = (lands / 4) * 255;
+      data[at * 4 + 3] = 255;
+    }
+  }
   texture.needsUpdate = true;
-  return texture;
 }

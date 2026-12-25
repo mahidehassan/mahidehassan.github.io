@@ -1,4 +1,5 @@
 import { clamp } from "../mug/shape.ts";
+import { shown } from "../lib/shown.ts";
 import { createBeans, underneath, WIDE, type Pointer } from "./beans.ts";
 import { createPainter } from "./draw.ts";
 import { poured } from "./poured.ts";
@@ -12,7 +13,7 @@ const FLY = 3200; // milliseconds for the beans to become the portrait
  */
 export async function startPortrait(box: HTMLElement, canvas: HTMLCanvasElement, under: HTMLElement, signal: AbortSignal, onLost: () => void) {
   const picture = Object.assign(new Image(), { src: "/portrait/shapes.webp" });
-  const [list] = await Promise.all([fetch("/portrait/beans.json").then((file) => file.json() as Promise<number[]>), picture.decode()]);
+  const [list] = await Promise.all([fetch("/portrait/beans.json").then((file) => file.json() as Promise<number[]>), picture.decode(), shown()]);
   signal.throwIfAborted(); // before the canvas is touched: another start may be using it already
   const beans = createBeans(list), painter = createPainter(canvas, list, picture), hero = canvas.closest<HTMLElement>(".hero")!;
   let began = 0, frame = 0, moving = false, seen = "", pointer: Pointer | undefined;

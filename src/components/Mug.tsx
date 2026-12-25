@@ -8,19 +8,19 @@ export function Mug() {
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
 
   useEffect(() => {
-    let stop: (() => void) | undefined, gone = false;
-    import("@/mug/journey").then(({ startJourney }) => {
-      if (!gone) stop = startJourney(canvas.current!, () => setState("ready"));
+    const run = new AbortController();
+    import("@/mug/journey").then(async ({ startJourney }) => {
+      run.signal.throwIfAborted();
+      await startJourney(canvas.current!, run.signal);
+      setState("ready");
     }).catch((error: unknown) => {
-      if (gone) return;
+      if (run.signal.aborted) return;
+      run.abort();
       console.warn("The 3D mug could not start, so the page is shown without it.", error);
       document.body.classList.add("still", "no-3d");
       setState("missing");
     });
-    return () => {
-      gone = true;
-      stop?.();
-    };
+    return () => run.abort();
   }, []);
 
   return (

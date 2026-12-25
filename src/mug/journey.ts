@@ -16,23 +16,20 @@ const PHONE = "(max-width: 35rem), (max-width: 48rem) and (max-aspect-ratio: 4/3
 /**
  * The scroll journey. It expects the page sections it moves past (.portrait, #coffee, #work, #experience, #skills, #contact),
  * and a `data-mug` on each part that says where the mug should stand.
- * Calls `onReady` when the mug can be seen. Returns a function that stops everything.
+ * It is done when the mug can be seen. Throws when the browser has no WebGL. `signal` stops everything.
  */
-export function startJourney(canvas: HTMLCanvasElement, onReady?: () => void) {
+export async function startJourney(canvas: HTMLCanvasElement, signal: AbortSignal) {
   const portrait = document.querySelector(".portrait")!;
   const mug = startState();
   let changed = true, phone = false;
   const redraw = () => { changed = true; };
 
-  const scene = createScene(canvas, () => {
-    redraw();
-    onReady?.();
-  });
+  let scene: Awaited<ReturnType<typeof createScene>> | undefined;
   // One picture at most per screen refresh, and only when something moved. GSAP stops this in hidden tabs.
   const pace = watchPace();
   let last = 0;
   const paint = () => {
-    if (!changed) {
+    if (!changed || !scene) {
       last = 0;
       return;
     }
@@ -161,11 +158,13 @@ export function startJourney(canvas: HTMLCanvasElement, onReady?: () => void) {
     return () => gsap.killTweensOf([make, spill, walk]);
   });
 
-  return () => {
+  signal.addEventListener("abort", () => {
     media.revert();
     gsap.ticker.remove(paint);
     size.disconnect();
-    scene.dispose();
     delete poured.share;
-  };
+  }, { once: true });
+
+  scene = await createScene(canvas, signal, redraw);
+  redraw();
 }

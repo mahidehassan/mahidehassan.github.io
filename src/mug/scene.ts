@@ -1,8 +1,9 @@
 import {
   ACESFilmicToneMapping, BackSide, BoxGeometry, CircleGeometry, Color, DirectionalLight, DoubleSide, Euler, Group, HemisphereLight, IcosahedronGeometry,
   InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera,
-  PlaneGeometry, PMREMGenerator, Quaternion, RingGeometry, Scene, SRGBColorSpace, Texture, Vector3, WebGLRenderer, type Material, type Object3D,
+  PlaneGeometry, PMREMGenerator, Quaternion, RingGeometry, Scene, SRGBColorSpace, Vector3, WebGLRenderer, type Material, type Object3D,
 } from "three";
+import { shown } from "../lib/shown.ts";
 import { beanGeometry, bodyGeometry, cocoaTexture, handleGeometry, pourGeometry, topGeometry } from "./models.ts";
 import { WIDE } from "../portrait/beans.ts";
 import { BEANS, clamp, END, FALL, FLOOR, foamAt, FULL, grains, HEAP, insideAt, levelEdge, MIDDLE, mix, TALL, type Point3 } from "./shape.ts";
@@ -18,7 +19,7 @@ const SWEEP = 0.35; // how far the reflections move to each side, in radians
  * The room everything reflects: a big soft window on the left, a warm strip on the right. Made here, so there is no file to load.
  * The mug's walls lean in and we look down at them, so they only ever reflect what is low. `low` adds lights down there for the glaze.
  */
-function roomLight(renderer: WebGLRenderer, low = false) {
+function lightRoom(low = false) {
   const room = new Scene();
   const panel = (color: string, power: number, size: [number, number], at: [number, number, number]) => {
     const mesh = new Mesh(new PlaneGeometry(...size), new MeshBasicMaterial({ color: new Color(color).multiplyScalar(power), side: DoubleSide }));
@@ -42,11 +43,7 @@ function roomLight(renderer: WebGLRenderer, low = false) {
     sheet("#fff0df", 7, [-13, -2.2], [-4.6, -2.7]);
     sheet("#ffb87c", 5, [1.8, 14], [-8.5, -6.4]);
   }
-  const generator = new PMREMGenerator(renderer);
-  const texture = generator.fromScene(room, 0.04).texture;
-  generator.dispose();
-  room.traverse(free);
-  return texture;
+  return room;
 }
 
 function free(object: Object3D) {
@@ -58,17 +55,74 @@ function free(object: Object3D) {
 /** The portrait's place, in pixels from the corner of the canvas. */
 type Sheet = { left: number; top: number; width: number };
 
-/** Builds the scene once and calls `onReady` when it can draw, and again if the browser had to reload it. `draw()` makes one picture from the state. Throws when the browser has no WebGL. */
-export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
+const BUSY = 6; // milliseconds of work before the page gets a turn. It is still short on a phone that is several times slower.
+
+/**
+ * Builds the scene in small steps, so the page keeps answering while it loads. `draw()` makes one picture from the state.
+ * Calls `onChange` when the picture must be drawn again. Throws when the browser has no WebGL. `signal` stops everything.
+ */
+export async function createScene(canvas: HTMLCanvasElement, signal: AbortSignal, onChange: () => void) {
+  const loading = fetch("/portrait/beans.json").then((file) => file.json() as Promise<number[]>).catch(() => undefined);
+  await shown();
+  signal.throwIfAborted();
+
+  let since = performance.now();
+  const pause = async () => {
+    await new Promise((done) => setTimeout(done));
+    signal.throwIfAborted();
+    since = performance.now();
+  };
+  const rest = () => (performance.now() - since > BUSY ? pause() : undefined);
+
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // asking for errors makes the page wait
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
-  const scene = new Scene();
-  scene.environment = roomLight(renderer);
+  const scene = new Scene(), owned: { dispose(): void }[] = [];
+  signal.addEventListener("abort", () => {
+    scene.traverse(free);
+    for (const thing of owned) thing.dispose();
+    renderer.dispose();
+  }, { once: true });
+  await pause();
+
+  /** Waits until the graphics card has prepared everything it was asked to, without stopping the page. */
+  const prepared = async () => {
+    do await pause(); while (!renderer.info.programs!.every((program) => (program as unknown as { isReady(): boolean }).isReady()));
+  };
+
+  const reflections = async () => {
+    const generator = new PMREMGenerator(renderer), rooms = [lightRoom(), lightRoom(true)] as const;
+    const reflect = (room: Scene) => {
+      const target = generator.fromScene(room, 0.04);
+      owned.push(target);
+      return target.texture;
+    };
+    try {
+      // A first run that draws nothing. It only asks the graphics card to prepare, which is the slow part.
+      const { render } = renderer;
+      renderer.render = (room, eye) => { renderer.compile(room, eye); };
+      try {
+        reflect(rooms[0]);
+      } finally {
+        renderer.render = render;
+      }
+      await prepared();
+      const all = reflect(rooms[0]);
+      await pause();
+      return { all, low: reflect(rooms[1]) };
+    } finally {
+      generator.dispose();
+      for (const room of rooms) room.traverse(free);
+    }
+  };
+  const light = await reflections();
+  await pause();
+  scene.environment = light.all;
   scene.environmentIntensity = 0.55;
   const camera = new PerspectiveCamera(LENS, 1, 1, 60);
 
@@ -84,11 +138,12 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
   const edge = new DirectionalLight("#ffb77a", 1.5);
   edge.position.set(5, 2.5, -4);
   scene.add(key, key.target, edge, new HemisphereLight("#fff1e2", "#3a2418", 0.35));
+  owned.push(key.shadow);
 
   const mug = new Group(); // stands where the mug is, and never tilts
   const tilting = new Group();
   // Dark glaze: the colour stays nearly black, and the clear coat on top carries the shine.
-  const ceramic = new MeshPhysicalMaterial({ color: "#241c18", roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.07, envMap: roomLight(renderer, true) });
+  const ceramic = new MeshPhysicalMaterial({ color: "#241c18", roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.07, envMap: light.low });
   for (const geometry of [bodyGeometry(), handleGeometry()]) {
     const mesh = new Mesh(geometry, ceramic);
     mesh.position.y = -MIDDLE;
@@ -98,12 +153,24 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
   mug.add(tilting);
   scene.add(mug);
 
+  // Browsers can drop the graphics memory. Three.js reloads everything except the reflections, so those are made again.
+  canvas.addEventListener("webglcontextrestored", () => {
+    reflections().then(({ all, low }) => {
+      scene.environment = all;
+      ceramic.envMap = low;
+      onChange();
+    }).catch(() => {}); // stopped meanwhile
+  }, { signal });
+
+  await pause();
   const letter = cocoaTexture();
-  const { material: drink, uniforms } = drinkMaterial(letter);
+  owned.push(letter.texture);
+  const { material: drink, uniforms } = drinkMaterial(letter.texture);
   const top = topGeometry(STEPS, 24), surface = new Mesh(top.geometry, drink);
   surface.receiveShadow = true;
   surface.frustumCulled = false;
   mug.add(surface);
+  await rest();
 
   const pour = (side: 1 | -1, size: number, material: MeshPhysicalMaterial) => {
     const { geometry, shape } = pourGeometry(), mesh = new Mesh(geometry, material);
@@ -126,6 +193,7 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
   const beans = new InstancedMesh(beanGeometry(), new MeshPhysicalMaterial({ color: "#4a2512", roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.35 }), BEANS.length);
   beans.frustumCulled = false;
   scene.add(beans);
+  await rest();
 
   const steam = new Mesh(new PlaneGeometry(1.9, 1.9), steamMaterial());
   steam.renderOrder = 3;
@@ -151,12 +219,12 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
 
   const place = new Matrix4(), spot = new Vector3(), turn = new Quaternion(), size = new Vector3(), across = new Vector3(), upward = new Vector3(), home3 = new Vector3();
   const radians = MathUtils.DEG2RAD;
-  let width = 0, height = 0, ready = false, sharpness = 1;
+  let width = 0, height = 0, sharpness = 1, spill: ReturnType<typeof createSpill> | undefined;
 
   /** `sheet` is where the portrait is on the canvas. `narrow` is the phone layout: the mug stands lower, and the text passes over it. */
   function draw(s: MugState, sheet: Sheet, narrow: boolean) {
     const W = canvas.clientWidth, H = canvas.clientHeight;
-    if (!ready || !W || !H) return;
+    if (!W || !H) return;
     if (W !== width || H !== height) {
       renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75) * sharpness);
       renderer.setSize(W, H, false);
@@ -273,38 +341,39 @@ export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
     width = 0; // the next picture sets the new size
   }
 
-  // Browsers can drop the graphics memory. Three.js reloads everything except the reflections, so those are made again.
-  const restore = () => {
-    scene.environment = roomLight(renderer);
-    ceramic.envMap = roomLight(renderer, true);
-    onReady();
-  };
-  canvas.addEventListener("webglcontextrestored", restore);
+  const list = await loading;
+  await pause();
+  if (list) spill = createSpill(scene, tilting, list);
+  await pause();
 
   // Prepare every part before it is needed. Otherwise the page stops for a moment the first time each one appears.
-  let gone = false, spill: ReturnType<typeof createSpill> | undefined;
-  fetch("/portrait/beans.json").then((file) => file.json()).then((list: number[]) => {
-    if (!gone) spill = createSpill(scene, tilting, list);
-  }).catch(() => {}).then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => {
-    if (gone) return;
-    ready = true;
-    draw({ ...startState(), sky: 0, beans: 0.5, fall: 0.6, level: 0.6, waterHead: 1, milkHead: 1, white: 0.3, foam: 0.5, cocoa: 0.5, steam: 0.5, ring: 0.5 }, { left: 0, top: 0, width: WIDE }, false);
-    onReady();
+  // Each part gets a layer of its own, so they can be drawn one at a time. The lights shine on all of them.
+  const parts: Object3D[] = [];
+  scene.traverse((object) => {
+    if ((object as Mesh).isMesh) object.layers.enable(parts.push(object));
+    else object.layers.enableAll();
   });
-
-  function dispose() {
-    gone = true;
-    canvas.removeEventListener("webglcontextrestored", restore);
-    scene.traverse(free);
-    letter.dispose();
-    (scene.environment as Texture | null)?.dispose();
-    ceramic.envMap?.dispose();
-    key.shadow.map?.dispose();
-    renderer.dispose();
+  for (const part of parts) {
+    renderer.compile(part, camera, scene);
+    await rest();
   }
+  await prepared();
+  const NOTHING = 31;
+  camera.layers.set(NOTHING);
+  draw({ ...startState(), sky: 0, beans: 0.5, fall: 0.6, level: 0.6, waterHead: 1, milkHead: 1, white: 0.3, foam: 0.5, cocoa: 0.5, steam: 0.5, ring: 0.5 }, { left: 0, top: 0, width: WIDE }, false);
+  for (let layer = 1; layer <= parts.length; layer++) {
+    await rest();
+    camera.layers.set(layer);
+    renderer.render(scene, camera);
+  }
+  camera.layers.set(0);
+  await pause();
+
+  // The cocoa falls near the end of the page, so the mug does not wait for it.
+  letter.sprinkle(rest).then(onChange, () => {}); // or stopped meanwhile
 
   /** False when the portrait's beans could not be loaded. */
-  const pours = () => ready && !!spill;
+  const pours = () => !!spill;
 
-  return { draw, sharpen, dispose, pours, renderer };
+  return { draw, sharpen, pours };
 }
