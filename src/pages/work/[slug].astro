@@ -1,0 +1,75 @@
+---
+import Base from "@/layouts/Base.astro"; // first, so the styles of the whole site come before those of the page. Sorting these imports breaks the styles
+import Header from "@/components/Header.astro";
+import Icon from "@/components/Icon.astro";
+import Links from "@/components/Links.astro";
+import { PosDemo } from "@/components/PosDemo";
+import Shot from "@/components/Shot.astro";
+import { cases } from "@/content/cases";
+import { site } from "@/content/site";
+import { shotSizes, sources } from "@/lib/picture";
+import styles from "@/styles/story.module.scss";
+
+export const getStaticPaths = () => cases.map((study, i) => ({ params: { slug: study.slug }, props: { study, next: cases[(i + 1) % cases.length]! } }));
+
+const { study, next } = Astro.props;
+---
+<Base title={`${study.client}: ${study.title}`} description={study.summary} path={`/work/${study.slug}/`} type="article">
+  {study.hero && <link slot="head" rel="preload" as="image" imagesrcset={sources(study.hero)} imagesizes={shotSizes(study.hero)} />}
+  <Header />
+  <main id="main" class={`wrap ${styles.story}`}>
+    <h1>{study.title}</h1>
+    <p class={styles.lede}>{study.summary}</p>
+    <dl class={styles.facts}>
+      {study.facts.map(({ label, value }) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+    {study.note && <p class={styles.note}>{study.note}</p>}
+    {study.link && <a class="button" href={study.link.href}>{study.link.label} <Icon name="arrow" aria-hidden="true" /></a>}
+    {study.hero && <Shot figure={study.hero} eager />}
+
+    {study.sections.map(({ heading, body, points, aside, figures, compare }) => (
+      <section>
+        <h2>{heading}</h2>
+        <div class={styles.text}>
+          {body?.map((text) => <p>{text}</p>)}
+          {points && <dl>{points.map(({ title, text }) => <div><dt>{title}</dt><dd>{text}</dd></div>)}</dl>}
+          {aside && <Shot figure={aside} />}
+        </div>
+        {figures && (
+          <div class={compare ? `${styles.pair} ${styles.compare}` : figures.length > 1 ? styles.pair : styles.single}>
+            {figures.map((figure) => <Shot figure={figure} />)}
+          </div>
+        )}
+      </section>
+    ))}
+
+    {study.demo && (
+      <section>
+        <h2>Try it</h2>
+        <div class={styles.text}><p>{study.demo}</p></div>
+        {/* The inner div gives the space above. The demo starts with its page, so its first press always counts, also after a jump straight to it. */}
+        <div class={styles.single}><div><PosDemo client:load /></div></div>
+      </section>
+    )}
+
+    {study.results.length > 0 && (
+      <section>
+        <h2>The result</h2>
+        <dl class={styles.results}>
+          {study.results.map(({ value, label }) => <div><dt>{value}</dt><dd>{label}</dd></div>)}
+        </dl>
+      </section>
+    )}
+
+    <div class={styles.next}>
+      <p class="soft">Next story</p>
+      <a href={`/work/${next.slug}/`}>{next.title}</a>
+    </div>
+  </main>
+  <footer class={styles.footer}>
+    <div class="wrap">
+      <a href={`mailto:${site.email}`}>{site.email}</a>
+      <Links />
+    </div>
+  </footer>
+</Base>

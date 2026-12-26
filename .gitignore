@@ -39,7 +39,6 @@ build/Release
 
 # Dependency directories
 node_modules/
-next-env.d.ts
 jspm_packages/
 
 # Snowpack dependency directory (https://snowpack.dev/)
@@ -78,6 +77,9 @@ web_modules/
 # Next.js build output
 .next
 out
+
+# Astro generated types and cache
+.astro
 
 # Nuxt.js build / generate output
 .nuxt

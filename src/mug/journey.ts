@@ -11,7 +11,7 @@ gsap.registerPlugin(ScrollTrigger);
 type Numbers = Partial<Record<keyof ReturnType<typeof startState>, number>>;
 type Trigger = ScrollTrigger.Vars;
 
-const PHONE = "(max-width: 35rem), (max-width: 48rem) and (max-aspect-ratio: 4/3)"; // the same words are in src/app/home.scss
+const PHONE = "(max-width: 35rem), (max-width: 48rem) and (max-aspect-ratio: 4/3)"; // the same words are in src/styles/home.scss
 
 /**
  * The scroll journey. It expects the page sections it moves past (.portrait, #coffee, #work, #experience, #skills, #contact),

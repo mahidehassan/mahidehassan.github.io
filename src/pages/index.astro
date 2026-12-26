@@ -1,0 +1,109 @@
+---
+import Base from "@/layouts/Base.astro"; // first, so the styles of the whole site come before those of the page. Sorting these imports breaks the styles
+import CopyEmail from "@/components/CopyEmail.astro";
+import Header from "@/components/Header.astro";
+import Links from "@/components/Links.astro";
+import MotionInvite from "@/components/MotionInvite.astro";
+import MotionSwitch from "@/components/MotionSwitch.astro";
+import Mug from "@/components/Mug.astro";
+import Picture from "@/components/Picture.astro";
+import Portrait from "@/components/Portrait.astro";
+import { history, portrait, portraitSizes, skills, work } from "@/content/home";
+import { site } from "@/content/site";
+import { sources } from "@/lib/picture";
+import "@/styles/home.scss";
+
+/** The text takes turns on each side, and `data-mug` moves the mug to the other one. */
+const side = (index: number, first: "left" | "right") => {
+  const text = (index % 2 === 0) === (first === "left") ? "left" : "right";
+  return { text, mug: text === "left" ? "right" : "left" };
+};
+
+const about = [
+  "I studied computer science, then went into design.",
+  "I design in Figma, and I build in React and Next.js.",
+  "I check my work with the people who use it. After one launch, I went to the shops and asked the staff.",
+];
+
+// On the still page the portrait is the largest thing on screen, so it is asked for at once. The moving page never needs this picture.
+const askForPortrait = `if (document.body.classList.contains("still")) document.head.append(Object.assign(document.createElement("link"), ${JSON.stringify({ rel: "preload", as: "image", fetchPriority: "high", imageSrcset: sources(portrait), imageSizes: portraitSizes })}))`;
+---
+<Base>
+  <script is:inline set:html={askForPortrait} />
+  <Header />
+  <MotionInvite />
+  <main id="main" class="home">
+    <div class="hero wrap">
+      <Portrait />
+      <h1>Hey, I’m Mahide, and I love cappuccin<span class="bean">o</span>.</h1>
+      <p>So let’s make a cappuccino, shall we? On the way, I’ll show you my work as a UI/UX engineer.</p>
+      <div class="actions">
+        <a class="button main" href="#projects">See my work</a>
+        <a class="button" href={site.cv}>Download CV</a>
+      </div>
+    </div>
+
+    <div class="journey">
+      <Mug />
+      <div class="story wrap">
+        <div class="rise"></div>
+
+        <section id="coffee">
+          <div class="beat" data-mug="coffee"><h2 class="left">A little about me.</h2></div>
+          <div id="about">
+            {about.map((text, i) => (
+              <div class={side(i, "right").text} data-mug={side(i, "right").mug}><p>{text}</p></div>
+            ))}
+          </div>
+        </section>
+
+        <section id="work">
+          <div class="beat" data-mug="milk"><h2 class="right">Here’s some of my work.</h2></div>
+          <div id="projects">
+            {work.map(({ title, role, figure, text, note, link }, i) => (
+              <article class:list={["project", side(i, "right").text, !link && "small"]} data-mug={side(i, "right").mug}>
+                <Picture figure={figure} sizes="(max-width: 48rem) 92vw, 24rem" />
+                <h3>{title}</h3>
+                <p class="soft">{role}</p>
+                {text && <p>{text}</p>}
+                {note && <p class="soft note">{note}</p>}
+                {link && <a href={link.href}>{link.label}</a>}
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="experience">
+          <div class="beat" data-mug="centre"><h2 class="left">Where I’ve worked.</h2></div>
+          <div id="jobs">
+            {history.map(({ place, title, when, text }, i) => (
+              <div class={`job ${side(i, "left").text}`} data-mug={side(i, "left").mug}>
+                <h3>{place}</h3>
+                <p class="soft">{title}<br />{when}</p>
+                {text && <p>{text}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="skills" data-mug="centre">
+          <div class="around">
+            <h2>What I can do.</h2>
+            {skills.map(({ name, text }) => (
+              <div class="skill"><h3>{name}</h3><p class="soft">{text}</p></div>
+            ))}
+          </div>
+        </section>
+
+        <section id="contact" class="left" data-mug="finish">
+          <h2>Let’s talk over a cappuccino.</h2>
+          <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
+          <CopyEmail />
+          <Links />
+          <MotionSwitch />
+        </section>
+      </div>
+    </div>
+  </main>
+  <Fragment slot="scripts"><script>import "@/scripts/home";</script></Fragment>
+</Base>

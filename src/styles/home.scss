@@ -1,4 +1,4 @@
-@use "../styles/shared" as *;
+@use "shared" as *;
 
 // The home page. The names here are shared with src/mug/journey.ts, which finds the parts it scrolls past by them.
 // `still` on the body: the visitor wants less motion, there is no script, or the mug cannot be drawn. `no-3d`: only the last one.

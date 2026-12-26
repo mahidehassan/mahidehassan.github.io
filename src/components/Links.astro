@@ -1,0 +1,4 @@
+---
+import { site } from "@/content/site";
+---
+<div class="links">{site.links.map(({ label, href }) => <a href={href}>{label}</a>)}</div>

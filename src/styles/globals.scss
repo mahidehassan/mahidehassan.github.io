@@ -1,4 +1,4 @@
-@use "../styles/shared" as *;
+@use "shared" as *;
 
 // Dark only. The colours come from the 3D scene: a near-black room, foam white text, and one accent, the warm light on the mug.
 // Shapes: panels 1rem, controls inside panels 0.625rem, buttons fully round.
@@ -17,6 +17,10 @@
   --control: 0.625rem;
   --bar: 4rem; // height of the menu
 }
+
+// Stand-ins while the fonts load: a system font, stretched to the size of the real one, so the text does not move when it arrives.
+@font-face { font-family: "Figtree Fallback"; src: local("Arial"); ascent-override: 94.32%; descent-override: 24.82%; line-gap-override: 0%; size-adjust: 100.72%; }
+@font-face { font-family: "Marcellus Fallback"; src: local("Times New Roman"); ascent-override: 86.59%; descent-override: 24.87%; line-gap-override: 0%; size-adjust: 112.5%; }
 
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
@@ -109,7 +113,7 @@ a {
 }
 
 // On phones: the name, Contact and three bars. The bars open the links in a panel, which the browser puts above the page and closes on a tap outside it.
-@media (max-width: 35rem) { // the same words are in src/components/Nav.tsx
+@media (max-width: 35rem) { // the same words are in src/scripts/nav.ts
   .header {
     .wrap, nav { display: flex; justify-content: space-between; gap: 0.25rem; }
     .talk { background: var(--text); color: var(--bg); font-weight: 500; &:hover { background: #fff; color: var(--bg); } }
@@ -143,7 +147,7 @@ a {
 }
 
 html { scroll-behavior: smooth; }
-html.lenis { scroll-behavior: auto; } // src/components/Glide.tsx moves the page itself
+html.lenis { scroll-behavior: auto; } // src/scripts/glide.ts moves the page itself
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -1,0 +1,20 @@
+---
+import type { Figure } from "@/content/cases";
+import { largest, sources } from "@/lib/picture";
+
+type Props = { figure: Omit<Figure, "caption">; sizes: string; eager?: boolean; class?: string };
+
+// The site is only files, without an image server, so the sizes are generated ahead of time.
+const { figure, sizes, eager, class: name } = Astro.props;
+---
+<img
+  class={name}
+  src={largest(figure)}
+  srcset={sources(figure)}
+  sizes={sizes}
+  width={figure.width}
+  height={figure.height}
+  alt={figure.alt}
+  loading={eager ? "eager" : "lazy"}
+  decoding="async"
+/>

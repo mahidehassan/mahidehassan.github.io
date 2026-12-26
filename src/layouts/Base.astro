@@ -1,0 +1,82 @@
+---
+import { Font } from "astro:assets";
+import { site } from "@/content/site";
+import "@/styles/globals.scss"; // these come before the styles of a page only because every page imports this file first
+
+type Props = {
+  /** Without a title it is the title of the site. */
+  title?: string;
+  description?: string;
+  path?: string;
+  type?: "website" | "article";
+  /** For the page that says a page is missing. It keeps search engines away, and also decides two more things: the title it is shared with is that of the site, and the fonts are not preloaded. */
+  noindex?: boolean;
+};
+
+const { title, description = site.description, path = "/", type = "website", noindex } = Astro.props;
+const url = new URL(path, site.url).href, image = new URL(site.preview.url, site.url).href;
+const shared = noindex ? site.title : title ?? site.title;
+const early = !noindex && [{ subset: "latin" }];
+
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  jobTitle: "UI/UX Engineer",
+  url: site.url,
+  email: `mailto:${site.email}`,
+  worksFor: { "@type": "Organization", name: "Orbitax", url: "https://www.orbitax.com" },
+  sameAs: site.links.map((link) => link.href),
+};
+---
+<!doctype html>
+<html lang="en" data-scroll-behavior="smooth">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Font cssVariable="--heading" preload={early} />
+    <Font cssVariable="--font" preload={early} />
+    <slot name="head" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#141312" />
+    <title>{title ? `${title} | ${site.name}` : site.title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <meta property="og:title" content={shared} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content={`${site.preview.width}`} />
+    <meta property="og:image:height" content={`${site.preview.height}`} />
+    <meta property="og:image:alt" content={site.preview.alt} />
+    <meta property="og:type" content={type} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={shared} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={site.preview.alt} />
+    <meta name="twitter:image:width" content={`${site.preview.width}`} />
+    <meta name="twitter:image:height" content={`${site.preview.height}`} />
+    <link rel="icon" href="/icon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-icon.png" sizes="180x180" type="image/png" />
+  </head>
+  <body class="still">
+    {/* The page starts still, so it also reads well without scripts. This runs before the first picture, so nothing jumps.
+        It stays still on devices that ask for less motion, until the visitor switches motion on. The same words are in src/lib/motion.ts. */}
+    <script is:inline>
+      {
+        let choice;
+        try { choice = localStorage.motion } catch {}
+        const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches ? "free" : choice === "on" || choice === "off" ? choice : "ask";
+        document.body.dataset.motion = motion;
+        if (motion === "free" || motion === "on") document.body.classList.remove("still");
+      }
+    </script>
+    <a class="skip" href="#main">Skip to content</a>
+    <slot />
+    {/* The home page brings its own scripts instead. */}
+    <slot name="scripts"><script>import "@/scripts/page";</script></slot>
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />
+  </body>
+</html>

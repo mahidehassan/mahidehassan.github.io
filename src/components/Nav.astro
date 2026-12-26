@@ -1,0 +1,21 @@
+---
+const links = [
+  { id: "about", label: "About" },
+  { id: "projects", label: "Work" },
+  { id: "jobs", label: "Experience", short: "Jobs" },
+  { id: "skills", label: "Skills" },
+];
+
+// On phones a button opens the links, on larger screens they are always there. The browser does the opening, so it also works without scripts.
+---
+<nav aria-label="Main">
+  <div id="menu" popover="auto" class="pill">
+    {links.map(({ id, label, short }) => (
+      <a href={`/#${id}`}>{short ? <><span class="full">{label}</span><span class="short">{short}</span></> : label}</a>
+    ))}
+  </div>
+  <a class="talk" href="/#contact">Contact</a>
+  <button class="bars" type="button" popovertarget="menu" aria-label="Menu">
+    <svg viewBox="0 0 160 120" aria-hidden="true"><rect width="140" height="20" rx="10" /><rect x="20" y="50" width="140" height="20" rx="10" /><rect y="100" width="140" height="20" rx="10" /></svg>
+  </button>
+</nav>

@@ -1,5 +1,3 @@
-"use client";
-
 import { CheckCircleIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { useId, useRef, useState } from "react";
 import {

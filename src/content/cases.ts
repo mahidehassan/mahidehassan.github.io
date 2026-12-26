@@ -300,5 +300,3 @@ export const cases: CaseStudy[] = [
     results: [],
   },
 ];
-
-export const getCase = (slug: string) => cases.find((study) => study.slug === slug);

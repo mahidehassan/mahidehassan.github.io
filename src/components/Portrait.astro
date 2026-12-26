@@ -1,0 +1,11 @@
+---
+import { portrait, portraitSizes } from "@/content/home";
+import Picture from "./Picture.astro";
+
+// Mahide, made of coffee beans. The beans move when they may. Without motion, scripts or WebGL, it is one still picture.
+---
+<div class="portrait" role="img" aria-label={portrait.alt}>
+  <Picture figure={{ ...portrait, alt: "" }} sizes={portraitSizes} class="whole" />
+  <img class="under" src="/portrait/under.webp" alt="" width="1000" height="1200" loading="lazy" />
+</div>
+<div class="beans" aria-hidden="true"><canvas></canvas></div>

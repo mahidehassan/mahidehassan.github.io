@@ -1,0 +1,13 @@
+---
+import type { Figure } from "@/content/cases";
+import { shotSizes } from "@/lib/picture";
+import styles from "@/styles/story.module.scss";
+import Picture from "./Picture.astro";
+
+type Props = { figure: Figure; eager?: boolean };
+const { figure, eager } = Astro.props;
+---
+<figure class={figure.narrow ? styles.narrow : undefined}>
+  <Picture figure={figure} eager={eager} sizes={shotSizes(figure)} />
+  <figcaption>{figure.caption}</figcaption>
+</figure>
